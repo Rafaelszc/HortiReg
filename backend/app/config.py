@@ -14,6 +14,22 @@ class Settings(BaseSettings):
     evolution_api_key: str = ""
     evolution_instance: str = "sgv"
 
+    # Telegram Bot (HortiReg / @HortRegBot)
+    telegram_bot_token: str = ""
+    telegram_webhook_secret: str = ""
+    telegram_webhook_url: str = ""
+    telegram_polling: bool = False
+    telegram_api_url: str = "https://api.telegram.org"
+
+    # Monitoramento e alertas de disponibilidade (RK-06 / DA-DISP-I3-02)
+    telegram_monitor_ativo: bool = False
+    telegram_health_intervalo_segundos: int = 60
+    telegram_health_limiar_falhas: int = 3
+    alerta_cooldown_segundos: int = 900
+    alerta_webhook_url: str = ""
+    alerta_telegram_chat_ids: str = ""
+    heartbeat_url: str = ""
+
     # Gemini
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
@@ -45,6 +61,10 @@ class Settings(BaseSettings):
     @property
     def admin_list(self) -> list[str]:
         return [n.strip() for n in self.admin_numbers.split(",") if n.strip()]
+
+    @property
+    def alerta_telegram_chats(self) -> list[str]:
+        return [c.strip() for c in self.alerta_telegram_chat_ids.split(",") if c.strip()]
 
 
 settings = Settings()

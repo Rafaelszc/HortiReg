@@ -1,0 +1,67 @@
+================================================================================
+                    ATA DA SPRINT REVIEW - SPRINT 3
+================================================================================
+Projeto: HortiReg (Grupo 13) – Vendas e logística de hortifrúti
+Data: 26 de novembro de 2026 | Horário: 20:00h às 21:30h
+Local: Reunião Online
+Facilitação: Rafael (Scrum Master da R2)
+Product Owner: Nidlan Hendell
+QA: Julio Cesar
+Presentes: Nidlan Hendell, Rafael, Julio Cesar
+Encerramento: Fechamento da Sprint 3 e da Release 2
+
+--------------------------------------------------------------------------------
+1. OBJETIVO DA SPRINT E CONTEXTO DE ENTREGA
+--------------------------------------------------------------------------------
+Objetivo Planejado: "Falha da IA sem perda de pedidos, itens ambíguos, correção do pedido,
+mensagens de erro e primeiro deploy em homologação."
+
+Resultado Geral: A sprint sofreu um bloqueio severo nos primeiros 8 dias por inviabilidade
+técnica do WhatsApp, superado pelo pivotamento emergencial para o Telegram deliberado na
+reunião de 24/11. Em 48 horas de desenvolvimento intenso (25/11 e 26/11), o fluxo de pedidos
+completo foi implementado e demonstrado através do Bot do Telegram.
+
+--------------------------------------------------------------------------------
+2. DEMONSTRAÇÃO DO INCREMENTO DE PRODUTO
+--------------------------------------------------------------------------------
+O time apresentou ao PO (Nidlan) o sistema operando de ponta a ponta:
+
+1. Demonstração do Bot de Pedidos no Telegram:
+   - Envio de pedido por texto em linguagem natural e extração automática de itens e valores via LLM.
+   - Envio de mensagem de áudio (voz) no Telegram com download, transcrição e extração validada.
+   - Resumo estruturado com opções interativas de confirmação ("1-Confirmar", "2-Corrigir", "3-Cancelar").
+   - Solicitação e cadastro de endereço de entrega do cliente no chat.
+
+2. Resolução do BUG-03 e Contingência da IA (SCRUM-53):
+   - Simulação de erro 5xx na API de IA: o bot não fica mais mudo e avisa educadamente ao cliente
+     que a solicitação está em fila/reprocessamento.
+
+3. Demonstração do Painel Administrativo React (US-12):
+   - Exibição em tempo real dos pedidos recebidos e confirmados via bot.
+
+--------------------------------------------------------------------------------
+3. ANÁLISE DE HISTÓRIAS E ATENDIMENTO DA DoD
+--------------------------------------------------------------------------------
+- Histórias Aceitas pelo PO:
+  * Task Telegram 1: Estudo e validação da Telegram Bot API. [Aceita]
+  * Task Telegram 2: Aplicação e integração do Bot Telegram ao backend FastAPI. [Aceita]
+  * [US-07] Itens ambíguos e inexistentes: desambiguação demonstrada. [Aceita]
+  * [US-09] Corrigir ou cancelar pedido: cancelamento antes da separação funcional. [Aceita]
+  * [US-11] Endereço de entrega do cliente integrado ao fluxo de cadastro. [Aceita]
+  * [US-12] Pedidos confirmados do dia no painel web funcional. [Aceita]
+
+- Histórias com Pendências Residuais (~7 Story Points restantes no Burndown):
+  * [DA-DISP-I2-02 / SCRUM-51] Primeiro deploy em homologação:
+    - O deploy em servidor dedicado de homologação com script automático de rollback não foi
+      concluído a 100% devido à concentração de esforço no bot do Telegram. A aplicação
+      está rodando localmente com webhook tunelado e nos contêineres Docker.
+    - Essa pendência residual (~7 SP) é transferida para o início da Release 3.
+
+--------------------------------------------------------------------------------
+4. AVALIAÇÃO DO PRODUCT OWNER E ALINHAMENTO COM A PROFESSORA
+--------------------------------------------------------------------------------
+- O PO (Nidlan) considerou a demonstração um sucesso técnico, salvando o valor de negócio da
+  Release 2 que parecia perdida até o início da semana.
+- Fica agendado para o atendimento com a professora (27/11) o alinhamento formal sobre como
+  ajustar os cards do WhatsApp no Jira e o tratamento das duas tasks do Telegram nas métricas.
+================================================================================

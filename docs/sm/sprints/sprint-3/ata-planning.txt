@@ -1,0 +1,46 @@
+================================================================================
+                    ATA DA SPRINT PLANNING - SPRINT 3
+================================================================================
+Projeto: HortiReg (Grupo 13) – Vendas e logística de hortifrúti
+Data: 16 de novembro de 2026 | Horário: 20:00h às 21:00h
+Facilitação: Rafael (Scrum Master da R2)
+Product Owner: Nidlan Hendell
+QA: Julio Cesar
+Presentes: Nidlan Hendell, Rafael, Julio Cesar
+Período da Sprint: 16/11/2026 a 26/11/2026
+
+--------------------------------------------------------------------------------
+1. OBJETIVO DA SPRINT (SPRINT GOAL)
+--------------------------------------------------------------------------------
+"Falha da IA sem perda de pedidos, itens ambíguos, correção do pedido, mensagens de
+erro e primeiro deploy em homologação."
+
+--------------------------------------------------------------------------------
+2. ESCOPO E HISTÓRIAS SELECIONADAS (43 STORY POINTS INICIAIS)
+--------------------------------------------------------------------------------
+A Sprint 3 foi planejada para consolidar a Release 2, incorporando as pendências da
+Sprint 2 e os novos fluxos de resiliência e usabilidade:
+
+1. [US-07] Itens ambíguos ou inexistentes (5 SP - Nidlan):
+   - Regularização da pendência da Sprint 2; tratamento de perguntas de desambiguação.
+2. [US-09] Corrigir ou cancelar pedido (5 SP - Nidlan):
+   - Possibilidade do cliente alterar itens antes da confirmação final.
+3. [US-11] Endereço de entrega do cliente (5 SP - Julio Cesar):
+   - Coleta e validação de rua, número e bairro para envio ao feirante.
+4. [US-12] Painel de pedidos confirmados do dia (5 SP - Rafael):
+   - Interface React para o administrador visualizar os pedidos confirmados.
+5. [SCRUM-53 / DA-CONF-I3-01 / RK-03] Falha da IA sem perda de pedidos (8 SP - Julio):
+   - Fila assíncrona e contingência para evitar que falhas da LLM silenciem o bot (BUG-03).
+6. [DA-USAB-I3-03 / RK-09] Mensagens de erro compreensíveis (5 SP - Nidlan):
+   - Respostas de erro claras em 100% dos fluxos de exceção.
+7. [DA-DISP-I2-02 / SCRUM-51] Primeiro deploy em homologação (10 SP - Rafael):
+   - Configuração de ambiente e automação de deploy com rollback.
+
+Capacidade Total Planejada: 43 Story Points.
+
+--------------------------------------------------------------------------------
+3. DEPENDÊNCIAS E RISCOS LEVANTADOS NA PLANNING
+--------------------------------------------------------------------------------
+- Dependência crítica da infraestrutura de mensageria ativa para teste dos fluxos (WhatsApp).
+- Alerta do QA (Julio) quanto à estabilidade da sessão e risco de bloqueio de contas.
+================================================================================

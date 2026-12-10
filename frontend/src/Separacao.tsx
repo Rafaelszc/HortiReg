@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { ApiError, relatorioSeparacao, type LinhaSeparacao } from "./api";
+import {
+  ApiError,
+  baixarRelatorioPdf,
+  enviarRelatorioWhatsapp,
+  relatorioSeparacao,
+  type LinhaSeparacao,
+} from "./api";
 
 type Props = { token: string; onExpirada: () => void };
 
@@ -8,6 +14,42 @@ const num = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 3 });
 export default function Separacao({ token, onExpirada }: Props) {
   const [linhas, setLinhas] = useState<LinhaSeparacao[] | null>(null);
   const [erro, setErro] = useState("");
+
+  const [aviso, setAviso] = useState("");
+  const [erroExportacao, setErroExportacao] = useState("");
+  const [exportando, setExportando] = useState(false);
+
+  // Falha na exportação não apaga a tabela: o admin tenta de novo na mesma tela
+  async function exportar(acao: () => Promise<string>) {
+    setAviso("");
+    setErroExportacao("");
+    setExportando(true);
+    try {
+      setAviso(await acao());
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) onExpirada();
+      else setErroExportacao((e as Error).message);
+    } finally {
+      setExportando(false);
+    }
+  }
+
+  const baixar = () =>
+    exportar(async () => {
+      const url = URL.createObjectURL(await baixarRelatorioPdf(token));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `separacao-${new Date().toLocaleDateString("sv-SE")}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+      return "PDF baixado.";
+    });
+
+  const enviar = () =>
+    exportar(async () => {
+      await enviarRelatorioWhatsapp(token);
+      return "Relatório enviado ao seu WhatsApp.";
+    });
 
   useEffect(() => {
     relatorioSeparacao(token)
@@ -28,6 +70,29 @@ export default function Separacao({ token, onExpirada }: Props) {
       {erro && (
         <div className="nota nota-erro" role="alert">
           <p>{erro}</p>
+        </div>
+      )}
+
+      {linhas !== null && (
+        <div className="exportacao">
+          <button type="button" className="botao botao-secundario" onClick={baixar} disabled={exportando}>
+            Exportar PDF
+          </button>
+          <button type="button" className="botao botao-secundario" onClick={enviar} disabled={exportando}>
+            Enviar no meu WhatsApp
+          </button>
+        </div>
+      )}
+
+      {aviso && (
+        <div className="nota nota-info" role="status" data-cy="aviso-exportacao">
+          <p>{aviso}</p>
+        </div>
+      )}
+
+      {erroExportacao && (
+        <div className="nota nota-erro" role="alert" data-cy="erro-exportacao">
+          <p>{erroExportacao}</p>
         </div>
       )}
 

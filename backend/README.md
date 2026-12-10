@@ -199,3 +199,13 @@ No PowerShell, defina as mesmas variáveis com `$env:NOME = "valor"` antes de `p
 - Docker Compose: https://docs.docker.com/compose/
 - Evolution API v2: https://doc.evolution-api.com
 - Gemini (saída estruturada e áudio): https://ai.google.dev/gemini-api/docs
+
+## Atualização de banco existente
+
+Sem Alembic, `create_all` não adiciona colunas. Em um banco criado antes do endereço por pedido, rode uma vez:
+
+```sql
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS endereco VARCHAR(255);
+UPDATE pedidos p SET endereco = c.endereco FROM clientes c
+ WHERE c.id = p.cliente_id AND p.endereco IS NULL AND p.status IN ('CONFIRMADO', 'ENTREGUE');
+```

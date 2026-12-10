@@ -270,7 +270,7 @@ async def _tratar_resposta(session: AsyncSession, cliente: Cliente, pedido: Pedi
         log.warning("Cliente %s respondeu '%s' sem pedido aguardando confirmação", cliente.id, opcao)
         await whatsapp.enviar_texto(cliente.telefone, "Você não tem nenhum pedido aguardando confirmação.")
         return
-    sem_endereco = not cliente.endereco or await session.get(RascunhoEndereco, cliente.id) is not None
+    sem_endereco = await endereco.incompleto(session, cliente)
     if opcao is None or (opcao == "confirmar" and sem_endereco):
         inicio = (
             f"Ainda não posso confirmar o pedido #{pedido.id}."
@@ -282,6 +282,8 @@ async def _tratar_resposta(session: AsyncSession, cliente: Cliente, pedido: Pedi
         return
 
     pedido.status = StatusPedido.CONFIRMADO if opcao == "confirmar" else StatusPedido.CANCELADO
+    if opcao == "confirmar":
+        pedido.endereco = cliente.endereco
     await session.commit()
     if pedido.status == StatusPedido.CANCELADO:
         await endereco.descartar_troca(session, cliente)

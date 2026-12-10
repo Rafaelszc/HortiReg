@@ -10,9 +10,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import SessionLocal
-from app.models import Cliente, ItemPedido, MensagemRecebida, Pedido, StatusMensagem, StatusPedido
-from app.schemas.pedido import AcaoPedido, PedidoExtraido
-from app.services import audio, catalogo, estados, expiracao, llm, telegram
+from app.models import (
+    Cliente,
+    ItemPedido,
+    MensagemRecebida,
+    Pedido,
+    RascunhoEndereco,
+    StatusMensagem,
+    StatusPedido,
+)
+from app.schemas.pedido import AcaoPedido, EnderecoExtraido, PedidoExtraido
+from app.services import audio, catalogo, endereco, estados, expiracao, llm, telegram
 from app.services.estados import EstadoConversa
 
 log = logging.getLogger("sgv.telegram")
@@ -32,6 +40,15 @@ TECLADO_OPCOES = {
     "inline_keyboard": [
         [
             {"text": "✅ Confirmar", "callback_data": "confirmar"},
+            {"text": "✏️ Editar", "callback_data": "corrigir"},
+            {"text": "❌ Cancelar", "callback_data": "cancelar"},
+        ]
+    ]
+}
+# Sem endereço completo não há botão de confirmar (US-11)
+TECLADO_SEM_ENDERECO = {
+    "inline_keyboard": [
+        [
             {"text": "✏️ Editar", "callback_data": "corrigir"},
             {"text": "❌ Cancelar", "callback_data": "cancelar"},
         ]
@@ -188,7 +205,7 @@ async def _processar_callback(callback: dict, update_id: int | None) -> None:
             return
 
         if acao == "cancelar_edicao":
-            await _cancelar_edicao(session, chat_id)
+            await _cancelar_edicao(session, cliente, chat_id)
             return
 
         if acao in ("editar_pedido", "cancelar_pedido"):
@@ -239,6 +256,17 @@ async def _processar_mensagem(message: dict, update_id: int | None) -> None:
         await expiracao.expirar_pendentes(session)
         sessao = estados.obter(chat_id)
 
+        # Quando só falta o número, "2" é o número da casa, e não "editar" (US-11)
+        rascunho = await session.get(RascunhoEndereco, cliente.id)
+        if texto and rascunho and endereco.falta(rascunho) == ["número"]:
+            if numero := endereco.numero_avulso(texto):
+                if sessao.estado == EstadoConversa.EDITANDO and sessao.pedido_id is not None:
+                    alvo = await session.get(Pedido, sessao.pedido_id)
+                else:
+                    alvo = await _pedido_pendente(session, cliente)
+                await _receber_endereco(session, cliente, chat_id, alvo, EnderecoExtraido(numero=numero))
+                return
+
         # Estado EDITANDO: cliente envia os novos itens para atualizar o pedido em edição
         if sessao.estado == EstadoConversa.EDITANDO:
             await _processar_edicao(session, cliente, chat_id, update_id, texto, midia, sessao.pedido_id)
@@ -285,9 +313,18 @@ async def _criar_novo_pedido(
     if pedido_extraido is None:
         return
 
+    novo = await _endereco_informado(session, cliente, pedido_extraido, texto, midia)
     if not pedido_extraido.itens:
-        await telegram.enviar_texto(chat_id, msg_sem_itens)
+        if novo:
+            await _receber_endereco(session, cliente, chat_id, None, novo)
+        else:
+            await telegram.enviar_texto(chat_id, msg_sem_itens)
         return
+
+    if novo:
+        await endereco.aplicar(session, cliente, novo)
+    else:
+        await endereco.descartar_troca(session, cliente)
 
     pedido = Pedido(
         cliente_id=cliente.id,
@@ -305,8 +342,8 @@ async def _criar_novo_pedido(
     )
     await telegram.enviar_texto(
         chat_id,
-        f"Entendi seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n{MSG_OPCOES}",
-        reply_markup=TECLADO_OPCOES,
+        f"Entendi seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n{await _proximo_passo(session, cliente)}",
+        reply_markup=await _teclado(session, cliente),
     )
 
 
@@ -359,6 +396,13 @@ async def _processar_comando_pendente(
         return
 
     acao = pedido_extraido.acao
+    novo = await _endereco_informado(session, cliente, pedido_extraido, texto, midia)
+    if novo:
+        sem_itens = not pedido_extraido.itens and not pedido_extraido.itens_remover
+        if sem_itens and acao not in (AcaoPedido.CONFIRMAR, AcaoPedido.CANCELAR):
+            await _receber_endereco(session, cliente, chat_id, pedido, novo)
+            return
+        await endereco.aplicar(session, cliente, novo)
 
     if acao == AcaoPedido.CONFIRMAR:
         await _tratar_resposta(session, cliente, chat_id, pedido, "confirmar")
@@ -383,8 +427,9 @@ async def _processar_comando_pendente(
         )
         await telegram.enviar_texto(
             chat_id,
-            f"🔄 Substituí os itens do seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n{MSG_OPCOES}",
-            reply_markup=TECLADO_OPCOES,
+            f"🔄 Substituí os itens do seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n"
+            f"{await _proximo_passo(session, cliente)}",
+            reply_markup=await _teclado(session, cliente),
         )
         return
 
@@ -398,8 +443,8 @@ async def _processar_comando_pendente(
         )
         await telegram.enviar_texto(
             chat_id,
-            f"Não entendi sua resposta sobre o pedido #{pedido.id}. {MSG_OPCOES}",
-            reply_markup=TECLADO_OPCOES,
+            f"Não entendi sua resposta sobre o pedido #{pedido.id}. {await _proximo_passo(session, cliente)}",
+            reply_markup=await _teclado(session, cliente),
         )
         return
 
@@ -445,8 +490,8 @@ async def _processar_comando_pendente(
     )
     await telegram.enviar_texto(
         chat_id,
-        f"{prefixo}{cabecalho}\n{_resumo(pedido.itens)}\n\n{MSG_OPCOES}",
-        reply_markup=TECLADO_OPCOES,
+        f"{prefixo}{cabecalho}\n{_resumo(pedido.itens)}\n\n{await _proximo_passo(session, cliente)}",
+        reply_markup=await _teclado(session, cliente),
     )
 
 
@@ -476,6 +521,11 @@ async def _processar_edicao(
     if pedido_extraido is None:
         return
 
+    novo = await _endereco_informado(session, cliente, pedido_extraido, texto, midia)
+    if novo and not pedido_extraido.itens:
+        await _receber_endereco(session, cliente, chat_id, pedido, novo)
+        return
+
     if not pedido_extraido.itens:
         estados.definir(chat_id, EstadoConversa.EDITANDO, pedido_id=pedido.id, on_timeout=_ao_expirar_sessao)
         await telegram.enviar_texto(chat_id, msg_sem_itens, reply_markup=TECLADO_EDITANDO)
@@ -485,6 +535,8 @@ async def _processar_edicao(
     pedido.itens = await catalogo.montar_itens(session, pedido_extraido.itens)
     pedido.status = StatusPedido.AGUARDANDO_CONFIRMACAO
     await session.commit()
+    if novo:
+        await endereco.aplicar(session, cliente, novo)
 
     estados.definir(
         chat_id,
@@ -494,12 +546,12 @@ async def _processar_edicao(
     )
     await telegram.enviar_texto(
         chat_id,
-        f"Atualizei seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n{MSG_OPCOES}",
-        reply_markup=TECLADO_OPCOES,
+        f"Atualizei seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n{await _proximo_passo(session, cliente)}",
+        reply_markup=await _teclado(session, cliente),
     )
 
 
-async def _cancelar_edicao(session: AsyncSession, chat_id: int) -> None:
+async def _cancelar_edicao(session: AsyncSession, cliente: Cliente, chat_id: int) -> None:
     sessao = estados.obter(chat_id)
     pedido = await session.get(Pedido, sessao.pedido_id) if sessao.pedido_id is not None else None
     if pedido is not None and pedido.status == StatusPedido.AGUARDANDO_CONFIRMACAO:
@@ -511,12 +563,14 @@ async def _cancelar_edicao(session: AsyncSession, chat_id: int) -> None:
         )
         await telegram.enviar_texto(
             chat_id,
-            f"Edição cancelada. Seu pedido #{pedido.id} continua assim:\n{_resumo(pedido.itens)}\n\n{MSG_OPCOES}",
-            reply_markup=TECLADO_OPCOES,
+            f"Edição cancelada. Seu pedido #{pedido.id} continua assim:\n{_resumo(pedido.itens)}\n\n"
+            f"{await _proximo_passo(session, cliente)}",
+            reply_markup=await _teclado(session, cliente),
         )
         return
 
     if pedido is not None and pedido.status == StatusPedido.CONFIRMADO:
+        await endereco.descartar_troca(session, cliente)
         estados.definir(chat_id, EstadoConversa.PEDIDO_CONFIRMADO, pedido_id=pedido.id)
         await telegram.enviar_texto(
             chat_id,
@@ -564,12 +618,67 @@ async def _gerenciar_confirmado(
 
     pedido.status = StatusPedido.CANCELADO
     await session.commit()
+    await endereco.descartar_troca(session, cliente)
     estados.resetar(chat_id)
     await telegram.enviar_texto(
         chat_id,
         f"❌ Pedido #{pedido.id} cancelado.",
         reply_markup=TECLADO_MENU,
     )
+
+
+async def _endereco_informado(
+    session: AsyncSession, cliente: Cliente, extraido: PedidoExtraido, texto: str, midia: dict | None
+) -> EnderecoExtraido | None:
+    """Endereço trazido pela mensagem, já normalizado, ou None."""
+    novo = endereco.limpar(extraido.endereco, None if midia else texto)
+    rascunho = await session.get(RascunhoEndereco, cliente.id)
+    return novo if endereco.informa(novo, rascunho) else None
+
+
+async def _proximo_passo(session: AsyncSession, cliente: Cliente, com_pedido: bool = True) -> str:
+    """O que o cliente precisa fazer: completar o endereço ou, com ele completo, responder 1, 2 ou 3."""
+    if await endereco.incompleto(session, cliente):
+        rascunho = await session.get(RascunhoEndereco, cliente.id)
+        # o Telegram envia texto puro: sem o negrito "*" do WhatsApp
+        return endereco.pedir(rascunho, com_pedido).replace("*", "")
+    return f"Entrega em: {cliente.endereco}\nSe mudou, é só mandar o novo endereço.\n\n{MSG_OPCOES}"
+
+
+async def _teclado(session: AsyncSession, cliente: Cliente) -> dict:
+    return TECLADO_SEM_ENDERECO if await endereco.incompleto(session, cliente) else TECLADO_OPCOES
+
+
+async def _receber_endereco(
+    session: AsyncSession, cliente: Cliente, chat_id: int, pedido: Pedido | None, novo: EnderecoExtraido
+) -> None:
+    await endereco.aplicar(session, cliente, novo)
+    completo = await session.get(RascunhoEndereco, cliente.id) is None
+    if pedido is None:
+        texto = (
+            f"✅ Endereço salvo: {cliente.endereco}\nVou usar nos próximos pedidos."
+            if completo
+            else await _proximo_passo(session, cliente, com_pedido=False)
+        )
+        await telegram.enviar_texto(chat_id, texto)
+        return
+
+    # Pedido confirmado em edição: o novo endereço só vale para ele depois de confirmar de novo
+    if completo and pedido.status == StatusPedido.CONFIRMADO:
+        pedido.status = StatusPedido.AGUARDANDO_CONFIRMACAO
+        await session.commit()
+    editando = pedido.status == StatusPedido.CONFIRMADO
+    estados.definir(
+        chat_id,
+        EstadoConversa.EDITANDO if editando else EstadoConversa.AGUARDANDO_CONFIRMACAO,
+        pedido_id=pedido.id,
+        on_timeout=_ao_expirar_sessao,
+    )
+    texto = await _proximo_passo(session, cliente)
+    if completo:
+        texto = f"✅ Endereço salvo para o pedido #{pedido.id}.\n{texto}"
+    teclado = TECLADO_EDITANDO if editando else await _teclado(session, cliente)
+    await telegram.enviar_texto(chat_id, texto, reply_markup=teclado)
 
 
 async def _extrair_itens(
@@ -720,7 +829,12 @@ async def _tratar_resposta(
         )
         return
 
-    if opcao is None:
+    if opcao is None or (opcao == "confirmar" and await endereco.incompleto(session, cliente)):
+        inicio = (
+            f"Ainda não posso confirmar o pedido #{pedido.id}."
+            if opcao
+            else f"Não entendi sua resposta sobre o pedido #{pedido.id}."
+        )
         estados.definir(
             chat_id,
             EstadoConversa.AGUARDANDO_CONFIRMACAO,
@@ -729,8 +843,8 @@ async def _tratar_resposta(
         )
         await telegram.enviar_texto(
             chat_id,
-            f"Não entendi sua resposta sobre o pedido #{pedido.id}. {MSG_OPCOES}",
-            reply_markup=TECLADO_OPCOES,
+            f"{inicio} {await _proximo_passo(session, cliente)}",
+            reply_markup=await _teclado(session, cliente),
         )
         return
 
@@ -745,6 +859,7 @@ async def _tratar_resposta(
 
     if opcao == "confirmar":
         pedido.status = StatusPedido.CONFIRMADO
+        pedido.endereco = cliente.endereco
         await session.commit()
         estados.definir(chat_id, EstadoConversa.PEDIDO_CONFIRMADO, pedido_id=pedido.id)
         await telegram.enviar_texto(
@@ -756,6 +871,7 @@ async def _tratar_resposta(
 
     pedido.status = StatusPedido.CANCELADO
     await session.commit()
+    await endereco.descartar_troca(session, cliente)
     estados.resetar(chat_id)
     await telegram.enviar_texto(
         chat_id,

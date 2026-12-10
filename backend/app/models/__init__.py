@@ -69,6 +69,8 @@ class Pedido(Base):
         Enum(StatusPedido), default=StatusPedido.AGUARDANDO_CONFIRMACAO
     )
     observacao: Mapped[str | None] = mapped_column(String(500))
+    # Cópia do endereço do cliente no momento da confirmação: trocar o endereço depois não muda o pedido
+    endereco: Mapped[str | None] = mapped_column(String(255))
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     cliente: Mapped[Cliente] = relationship(back_populates="pedidos")

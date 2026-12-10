@@ -12,6 +12,14 @@ Funcionalidade: Pedidos confirmados do dia no painel (US-12)
     Quando abro "Pedidos do dia"
     Então vejo 1 pedido com cliente "Maria", itens "2 kg de tomate", endereço "Rua das Flores, 120", valor "R$ 13,00" e status "Confirmado"
 
+  # CT-72 (US-17)
+  @regressao @US-17
+  Cenário: Pedido com endereço a corrigir aparece destacado
+    Dado que há um pedido confirmado hoje de "Maria" com endereço a corrigir
+    E que estou logado no painel
+    Quando abro "Pedidos do dia"
+    Então vejo o destaque "Endereço a corrigir"
+
   # CT-27
   @regressao @excecao
   Cenário: Dia sem pedidos confirmados

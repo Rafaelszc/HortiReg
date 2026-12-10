@@ -20,7 +20,7 @@ from app.models import (
     StatusPedido,
 )
 from app.schemas.pedido import AcaoPedido, EnderecoExtraido, PedidoExtraido
-from app.services import audio, catalogo, endereco, estados, expiracao, llm, telegram
+from app.services import audio, catalogo, endereco, estados, expiracao, geocodificacao, llm, telegram
 from app.services.estados import EstadoConversa
 
 log = logging.getLogger("sgv.telegram")
@@ -874,6 +874,8 @@ async def _tratar_resposta(
             f"✅ Pedido #{pedido.id} confirmado! Avisaremos quando sair para entrega.",
             reply_markup=TECLADO_CONFIRMADO,
         )
+        if aviso := await geocodificacao.aviso_confirmacao(session, pedido):
+            await telegram.enviar_texto(chat_id, aviso)
         return
 
     pedido.status = StatusPedido.CANCELADO

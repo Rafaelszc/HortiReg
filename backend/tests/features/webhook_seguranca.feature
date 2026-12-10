@@ -40,7 +40,7 @@ Funcionalidade: Autenticação do webhook (CT-57)
     Então o webhook responde 200
     E um pedido é criado
 
-  # BUG-07 (SCRUM-83)
+  # CT-64 (BUG-07, SCRUM-83)
   @smoke @regressao @BUG-07
   Cenário: Update do Telegram é recusado quando o secret não está configurado
     Dado que o secret do webhook do Telegram não está configurado

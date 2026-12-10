@@ -46,8 +46,10 @@ async def configurar_webhook(body: WebhookConfigRequest | None = None):
     url = (body.url if body and body.url else settings.telegram_webhook_url).strip()
     if not url:
         raise HTTPException(status_code=400, detail="Informe a URL do webhook ou defina TELEGRAM_WEBHOOK_URL")
+    if not settings.telegram_webhook_secret:
+        raise HTTPException(status_code=400, detail="Defina TELEGRAM_WEBHOOK_SECRET antes de registrar o webhook")
     try:
-        return await telegram.configurar_webhook(url, secret_token=settings.telegram_webhook_secret or None)
+        return await telegram.configurar_webhook(url, secret_token=settings.telegram_webhook_secret)
     except RuntimeError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

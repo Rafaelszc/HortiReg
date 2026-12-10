@@ -56,11 +56,11 @@ async def baixar_audio(file_id: str) -> bytes:
         return arquivo.content
 
 
-async def configurar_webhook(url: str, secret_token: str | None = None) -> dict:
-    """Registra a URL de webhook do bot na Bot API do Telegram."""
-    payload: dict = {"url": url}
-    if secret_token:
-        payload["secret_token"] = secret_token
+async def configurar_webhook(url: str, secret_token: str) -> dict:
+    """Registra a URL de webhook do bot na Bot API do Telegram. O secret é obrigatório (BUG-07)."""
+    if not secret_token:
+        raise RuntimeError("TELEGRAM_WEBHOOK_SECRET não configurado")
+    payload: dict = {"url": url, "secret_token": secret_token}
     async with httpx.AsyncClient(timeout=30) as client:
         r = await client.post(_api_url("setWebhook"), json=payload)
         r.raise_for_status()

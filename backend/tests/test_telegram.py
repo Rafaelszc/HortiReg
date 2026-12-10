@@ -1,14 +1,15 @@
 """Testes do bot do Telegram (webhook, fluxo de pedido texto/áudio, callbacks e rotas admin)."""
 
 import itertools
+from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.config import settings
-from app.models import Pedido, StatusPedido
-from app.services import telegram
-from tests.conftest import rodar
+from app.models import Cliente, Pedido, StatusPedido
+from app.services import telegram, telegram_bot
+from tests.conftest import ENDERECO, rodar
 
 _update_ids = itertools.count(1000)
 CHAT_ID = 123456789
@@ -22,6 +23,17 @@ def secret_telegram(request, monkeypatch):
     monkeypatch.setattr(settings, "telegram_webhook_secret", SECRET)
     if "client" in request.fixturenames:
         request.getfixturevalue("client").headers[CABECALHO] = SECRET
+
+
+@pytest.fixture(autouse=True)
+def cliente_telegram_com_endereco(banco_limpo):
+    """Sem endereço o pedido não pode ser confirmado (US-11)."""
+
+    async def _criar(session):
+        session.add(Cliente(telefone=f"tg:{CHAT_ID}", nome="Maria Silva", endereco=ENDERECO))
+        await session.commit()
+
+    rodar(_criar)
 
 
 def _update_texto(texto: str, chat_id: int = CHAT_ID, update_id: int | None = None, chat_type: str = "private") -> dict:
@@ -423,3 +435,99 @@ def test_timer_inatividade_expira_sessao_e_volta_para_esperando():
         assert expirados == [(CHAT_ID, 42)]
 
     asyncio.run(_rodar())
+
+
+def _definir_endereco(valor: str | None) -> None:
+    async def _salvar(session):
+        cliente = await session.scalar(select(Cliente).where(Cliente.telefone == f"tg:{CHAT_ID}"))
+        cliente.endereco = valor
+        await session.commit()
+
+    rodar(_salvar)
+
+
+def _enviar(client, texto: str) -> None:
+    client.post("/webhook/telegram", json=_update_texto(texto))
+
+
+def test_sem_endereco_nao_confirma_e_aceita_o_numero_depois(client, catalogo, telegram_fake, llm_fake):
+    _definir_endereco(None)
+    llm_fake["responder"](("tomate", 2, "kg"), endereco={"rua": "Rua das Flores"})
+    _enviar(client, "2 kg de tomate na Rua das Flores")
+
+    _, texto, teclado = telegram_fake["enviadas"][-1]
+    assert "número" in texto and "*" not in texto
+    assert teclado == telegram_bot.TECLADO_SEM_ENDERECO
+
+    client.post("/webhook/telegram", json=_update_callback("confirmar"))
+    assert _ultimo_pedido().status == StatusPedido.AGUARDANDO_CONFIRMACAO
+    assert "Ainda não posso confirmar" in telegram_fake["enviadas"][-1][1]
+
+    _enviar(client, "2")  # número da casa, e não "editar"
+    _, texto, teclado = telegram_fake["enviadas"][-1]
+    assert "Rua das Flores, 2" in texto
+    assert teclado == telegram_bot.TECLADO_OPCOES
+
+    _enviar(client, "1")
+    pedido = _ultimo_pedido()
+    assert (pedido.status, pedido.endereco) == (StatusPedido.CONFIRMADO, "Rua das Flores, 2")
+
+
+def test_novo_endereco_depois_de_confirmar_nao_muda_o_pedido(client, token, catalogo, telegram_fake, llm_fake):
+    llm_fake["responder"](("tomate", 2, "kg"))
+    _enviar(client, "2 kg de tomate")
+    _enviar(client, "1")
+
+    llm_fake["responder"](endereco={"rua": "Rua Nova", "numero": "9"})
+    _enviar(client, "Rua Nova 9")
+
+    assert "Endereço salvo" in telegram_fake["enviadas"][-1][1]
+    assert client.get("/pedidos/dia", headers=token).json()[0]["endereco"] == ENDERECO
+
+
+def test_endereco_enviado_na_edicao_vale_para_o_pedido(client, catalogo, telegram_fake, llm_fake):
+    llm_fake["responder"](("tomate", 2, "kg"))
+    _enviar(client, "2 kg de tomate")
+    _enviar(client, "1")
+    client.post("/webhook/telegram", json=_update_callback("editar_pedido"))
+
+    llm_fake["responder"](endereco={"rua": "Rua Nova", "numero": "9"})
+    _enviar(client, "Rua Nova 9")
+    assert _ultimo_pedido().status == StatusPedido.AGUARDANDO_CONFIRMACAO
+
+    _enviar(client, "1")
+    assert _ultimo_pedido().endereco == "Rua Nova, 9"
+
+
+def _envelhecer_pedidos() -> None:
+    async def _atualizar(session):
+        await session.execute(update(Pedido).values(criado_em=func.now() - timedelta(hours=2)))
+        await session.commit()
+
+    rodar(_atualizar)
+
+
+def test_editar_pedido_antigo_recomeca_o_prazo(client, catalogo, telegram_fake, llm_fake):
+    llm_fake["responder"](("tomate", 2, "kg"))
+    _enviar(client, "2 kg de tomate")
+    _enviar(client, "1")
+    _envelhecer_pedidos()
+
+    client.post("/webhook/telegram", json=_update_callback("editar_pedido"))
+    llm_fake["responder"](("tomate", 3, "kg"))
+    _enviar(client, "3 kg de tomate")
+    _enviar(client, "1")
+
+    assert _ultimo_pedido().status == StatusPedido.CONFIRMADO
+
+
+def test_expiracao_avisa_pelo_telegram(client, catalogo, telegram_fake, whatsapp_fake, llm_fake):
+    llm_fake["responder"](("tomate", 2, "kg"))
+    _enviar(client, "2 kg de tomate")
+    _envelhecer_pedidos()
+    _enviar(client, "1")
+
+    textos = [texto for _, texto, _ in telegram_fake["enviadas"]]
+    assert any("expirou porque não foi confirmado" in t for t in textos)
+    assert whatsapp_fake == []
+    assert _ultimo_pedido().status == StatusPedido.EXPIRADO

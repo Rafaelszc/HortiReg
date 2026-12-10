@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+from datetime import UTC, datetime
 import logging
 import time
 
@@ -6,8 +8,59 @@ from google.genai import errors, types
 
 from app.config import settings
 from app.schemas.pedido import PedidoExtraido
+from app.services import alertas
 
 log = logging.getLogger("sgv.llm")
+
+
+@dataclass
+class _StatusGemini:
+    saudavel: bool = True
+    falhas_consecutivas: int = 0
+    ultimo_ok_em: str | None = None
+    ultimo_erro: str | None = None
+
+
+_status = _StatusGemini()
+
+
+def obter_status() -> dict:
+    """Retorna o diagnóstico atual da integração com o Gemini (sem pings artificiais)."""
+    return {
+        "saudavel": _status.saudavel,
+        "falhas_consecutivas": _status.falhas_consecutivas,
+        "ultimo_ok_em": _status.ultimo_ok_em,
+        "ultimo_erro": _status.ultimo_erro,
+    }
+
+
+def limpar_status() -> None:
+    """Zera o estado de saúde do Gemini em memória (uso em testes)."""
+    _status.saudavel = True
+    _status.falhas_consecutivas = 0
+    _status.ultimo_ok_em = None
+    _status.ultimo_erro = None
+
+
+async def _registrar_sucesso() -> None:
+    _status.saudavel = True
+    _status.falhas_consecutivas = 0
+    _status.ultimo_ok_em = datetime.now(UTC).isoformat()
+    _status.ultimo_erro = None
+    await alertas.notificar_recuperacao("gemini", "API do Gemini")
+
+
+async def _registrar_falha(motivo: str) -> None:
+    _status.falhas_consecutivas += 1
+    _status.ultimo_erro = motivo
+    if _status.falhas_consecutivas >= settings.telegram_health_limiar_falhas:
+        _status.saudavel = False
+        await alertas.notificar_falha(
+            "gemini",
+            f"API do Gemini falhando ({_status.falhas_consecutivas}x seguidas)",
+            motivo,
+            incluir_telegram=True,
+        )
 
 PROMPT = """Você interpreta pedidos e comandos de hortifrúti enviados por clientes via mensagem de texto ou áudio,
 em português do Brasil, incluindo gírias e expressões regionais (ex: "meia dúzia", "um quilo e meio",
@@ -75,6 +128,7 @@ async def extrair_pedido(
             )
             duracao_ms = (time.perf_counter() - inicio) * 1000
             log.info("Gemini (%s) respondeu em %.0fms", modelo, duracao_ms)
+            await _registrar_sucesso()
             return resposta.parsed or PedidoExtraido()
         except errors.APIError as exc:
             duracao_ms = (time.perf_counter() - inicio) * 1000
@@ -88,5 +142,9 @@ async def extrair_pedido(
                 f"; tentando fallback {modelos[idx + 1]}" if tem_fallback else "",
             )
             if not tem_fallback:
+                await _registrar_falha(f"APIError status={exc.code} no modelo {modelo}")
                 raise
+        except Exception as exc:
+            await _registrar_falha(f"{type(exc).__name__} no modelo {modelo}")
+            raise
     raise ultimo_erro  # pragma: no cover

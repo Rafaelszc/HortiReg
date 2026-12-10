@@ -50,6 +50,8 @@ async def _despachar(mensagem: str, *, incluir_telegram: bool) -> None:
         except Exception:
             log.exception("Falha ao enviar alerta para ALERTA_WEBHOOK_URL")
 
+    # TODO(futuro): adicionar canal de alerta por e-mail (SMTP / API transacional).
+    # Ver detalhamento em docs/rk-06-disponibilidade-telegram.md (seção 5).
     if incluir_telegram and settings.telegram_bot_token and settings.alerta_telegram_chats:
         for chat_id in settings.alerta_telegram_chats:
             try:

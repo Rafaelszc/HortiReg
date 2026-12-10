@@ -96,3 +96,15 @@ Caso o projeto utilize um servidor reserva de emergência, existem duas formas d
 | **10** | Cliente vs. Suporte + LGPD/Segurança | Mensagem simples ao cliente; diagnóstico limpo ao suporte; `httpx` silenciado | Revisão de logs sem token nem dados pessoais | Parcial |
 | **11** | Monitor externo (queda total do container) | UptimeRobot / Better Stack (Pull) ou Healthchecks.io (Heartbeat) | Demonstração parando `sgv_api` e recebendo alerta | A configurar |
 | **12** | Governança de tokens e Plano B operacional | Tokens separados dev vs. prod + canal manual alternativo para clientes | Registrado neste documento e em `telegram-bot.md` | Documentado |
+
+---
+
+## 5. Implementações Futuras — Canal de Alerta por E-mail
+
+Como evolução da redundância de alertas (Camada 4), planeja-se adicionar o envio de **alertas por e-mail** diretamente para a conta de suporte (feirante e responsáveis técnicos) em `backend/app/services/alertas.py`:
+
+- **Opções de implementação:**
+  - **SMTP assíncrono** (`aiosmtplib` ou `smtplib` em thread) usando conta dedicada (ex.: Gmail App Password, Brevo ou Zoho).
+  - **API HTTP transacional** (ex.: Resend, Mailgun ou SendGrid via `httpx`, sem novas bibliotecas pesadas).
+- **Variáveis previstas no `.env`:** `ALERTA_EMAIL_DESTINO` (lista separada por vírgula), `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (ou `EMAIL_API_KEY`).
+- **Comportamento:** integrado ao mesmo `_despachar()` de `alertas.py`, respeitando o mesmo *cooldown* anti-spam e enviando assunto claro (`[HortiReg] Alerta de disponibilidade — Telegram/Gemini` e `[HortiReg] Serviço recuperado`).

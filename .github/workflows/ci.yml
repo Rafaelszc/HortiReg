@@ -109,6 +109,7 @@ jobs:
   frontend:
     name: Painel (Cypress + Cucumber)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: backend
     services:
       postgres:
@@ -168,7 +169,7 @@ jobs:
         with:
           working-directory: frontend
           install: false
-          browser: chrome
+          browser: electron
         env:
           TAGS: ${{ github.event_name == 'push' && '@smoke and not @wip' || '(@smoke or @regressao) and not @wip' }}
       - uses: actions/upload-artifact@v4

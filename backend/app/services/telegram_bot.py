@@ -20,7 +20,7 @@ from app.models import (
     StatusPedido,
 )
 from app.schemas.pedido import AcaoPedido, EnderecoExtraido, PedidoExtraido
-from app.services import audio, catalogo, endereco, estados, expiracao, geocodificacao, llm, telegram
+from app.services import admin_catalogo, audio, catalogo, endereco, estados, expiracao, geocodificacao, llm, telegram
 from app.services.estados import EstadoConversa
 
 log = logging.getLogger("sgv.telegram")
@@ -251,6 +251,11 @@ async def _processar_mensagem(message: dict, update_id: int | None) -> None:
             estados.definir(chat_id, EstadoConversa.FAZENDO_PEDIDO)
             await telegram.enviar_texto(chat_id, MSG_PEDIR_ITENS)
             return
+
+        # Chat autorizado: comando de catálogo (US-18) vem antes do fluxo de pedido
+        if str(chat_id) in settings.telegram_admin_list and (texto or midia):
+            if await _tratar_catalogo(session, chat_id, update_id, texto, midia):
+                return
 
         cliente = await _obter_cliente(session, chat_id, _nome_usuario(remetente))
         await expiracao.expirar_pendentes(session)
@@ -688,6 +693,22 @@ async def _receber_endereco(
     await telegram.enviar_texto(chat_id, texto, reply_markup=teclado)
 
 
+async def _tratar_catalogo(
+    session: AsyncSession, chat_id: int, update_id: int | None, texto: str, midia: dict | None
+) -> bool:
+    """True se a mensagem do administrador era sobre o catálogo (já respondida)."""
+
+    async def extrair():
+        if midia:
+            return await _extrair_do_audio(chat_id, update_id, midia, llm.interpretar_catalogo)
+        return await _extrair_do_texto(chat_id, update_id, texto, llm.interpretar_catalogo)
+
+    resposta = await admin_catalogo.tratar(session, _identificador_cliente(chat_id), texto, extrair)
+    if resposta:
+        await telegram.enviar_texto(chat_id, resposta)
+    return resposta is not None
+
+
 async def _extrair_itens(
     chat_id: int,
     update_id: int | None,
@@ -701,11 +722,13 @@ async def _extrair_itens(
     return None, MSG_SEM_ITENS
 
 
-async def _extrair_do_texto(chat_id: int, update_id: int | None, texto: str) -> PedidoExtraido | None:
+async def _extrair_do_texto(
+    chat_id: int, update_id: int | None, texto: str, interpretar=None
+) -> PedidoExtraido | None:
     """Interpreta o texto. Se a IA falhar ou demorar, avisa o cliente e devolve None."""
     try:
         return await asyncio.wait_for(
-            llm.extrair_pedido(texto=texto),
+            (interpretar or llm.extrair_pedido)(texto=texto),
             timeout=settings.ia_texto_timeout_segundos,
         )
     except Exception:
@@ -714,7 +737,9 @@ async def _extrair_do_texto(chat_id: int, update_id: int | None, texto: str) -> 
         return None
 
 
-async def _extrair_do_audio(chat_id: int, update_id: int | None, midia: dict) -> PedidoExtraido | None:
+async def _extrair_do_audio(
+    chat_id: int, update_id: int | None, midia: dict, interpretar=None
+) -> PedidoExtraido | None:
     """Valida, baixa e interpreta o áudio/nota de voz enviado no Telegram."""
     metadados = {
         "seconds": midia.get("duration"),
@@ -732,7 +757,7 @@ async def _extrair_do_audio(chat_id: int, update_id: int | None, midia: dict) ->
         dados = await telegram.baixar_audio(midia["file_id"])
         if audio.tamanho_valido(dados):
             return await asyncio.wait_for(
-                llm.extrair_pedido(audio=dados, audio_mime=audio.mime_gemini(midia.get("mime_type"))),
+                (interpretar or llm.extrair_pedido)(audio=dados, audio_mime=audio.mime_gemini(midia.get("mime_type"))),
                 timeout=settings.audio_timeout_segundos,
             )
     except Exception:

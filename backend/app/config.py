@@ -63,6 +63,8 @@ class Settings(BaseSettings):
 
     # Admins (lista separada por vírgula)
     admin_numbers: str = ""
+    # chat_id do Telegram dos administradores (lista separada por vírgula), para o catálogo por mensagem (US-18)
+    telegram_admin_ids: str = ""
 
     # Painel: sessão do administrador
     jwt_secret: str
@@ -78,6 +80,10 @@ class Settings(BaseSettings):
     @property
     def admin_list(self) -> list[str]:
         return [n.strip() for n in self.admin_numbers.split(",") if n.strip()]
+
+    @property
+    def telegram_admin_list(self) -> list[str]:
+        return [n.strip() for n in self.telegram_admin_ids.split(",") if n.strip()]
 
 
 settings = Settings()

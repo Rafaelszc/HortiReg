@@ -96,6 +96,13 @@ export function listarPedidosDoDia(token: string) {
   return pedir<PedidoDoDia[]>("/pedidos/dia", {}, token);
 }
 
+export type FiltrosHistorico = { de: string; ate: string; cliente: string; status: string };
+
+export function historicoPedidos(token: string, filtros: FiltrosHistorico) {
+  const query = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v)).toString();
+  return pedir<PedidoDoDia[]>(`/pedidos/historico${query ? `?${query}` : ""}`, {}, token);
+}
+
 export function atualizarProduto(token: string, id: number, dados: { preco?: number; ativo?: boolean }) {
   return pedir<Produto>(`/produtos/${id}`, { method: "PATCH", body: JSON.stringify(dados) }, token);
 }

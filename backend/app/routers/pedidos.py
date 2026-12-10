@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends
+from datetime import date
+
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -6,7 +8,7 @@ from sqlalchemy.orm import selectinload
 from app.database import get_session
 from app.models import ItemPedido, Pedido, StatusPedido
 from app.routers.auth import get_current_admin
-from app.services import geocodificacao, pedidos_dia
+from app.services import geocodificacao, historico, pedidos_dia
 
 # Pedidos e dados de clientes só para o administrador autenticado (US-02).
 router = APIRouter(prefix="/pedidos", tags=["pedidos"], dependencies=[Depends(get_current_admin)])
@@ -51,6 +53,19 @@ async def pedidos_do_dia(session: AsyncSession = Depends(get_session)):
     pedidos = list(result)
     status = await geocodificacao.status_de(session, [p.endereco for p in pedidos])
     return [pedidos_dia.resumo(p) | {"endereco_status": status[p.endereco]} for p in pedidos]
+
+
+@router.get("/historico")
+async def historico_de_pedidos(
+    de: date | None = None,
+    ate: date | None = None,
+    cliente: str | None = Query(None, max_length=120),
+    status: StatusPedido | None = None,
+    session: AsyncSession = Depends(get_session),
+):
+    """Histórico filtrado por data, cliente (nome ou telefone) e status (US-22)."""
+    pedidos = await historico.buscar(session, de, ate, cliente, status)
+    return [pedidos_dia.resumo(p) for p in pedidos]
 
 
 @router.get("/separacao")

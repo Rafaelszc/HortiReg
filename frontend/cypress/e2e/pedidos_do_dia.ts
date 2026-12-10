@@ -44,3 +44,23 @@ Then(
 Then("vejo o aviso {string}", (mensagem: string) => {
   cy.get("[data-cy=sem-pedidos]").should("have.text", mensagem);
 });
+
+Given("que há um pedido confirmado hoje de {string} com endereço a corrigir", (cliente: string) => {
+  cy.intercept("GET", "/pedidos/dia", [
+    {
+      id: 1,
+      cliente,
+      telefone: "5583999990000",
+      endereco: "Rua Inexistente, 9",
+      endereco_status: "A_CORRIGIR",
+      itens: [{ nome: "tomate", quantidade: 2, unidade: "kg" }],
+      valor: 13,
+      status: "CONFIRMADO",
+      criado_em: new Date().toISOString(),
+    },
+  ]).as("pedidosDoDia");
+});
+
+Then("vejo o destaque {string}", (texto: string) => {
+  cy.get("[data-cy=pedido-endereco-status]").should("have.text", texto);
+});

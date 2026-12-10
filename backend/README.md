@@ -136,6 +136,14 @@ O cliente pode mandar o pedido em nota de voz; o áudio passa pela mesma extraç
 - Para trocar o endereço, o cliente manda o novo. Enquanto a troca estiver incompleta, o pedido não é confirmado. Cancelar o pedido, ou fazer um novo, descarta a troca incompleta. A troca vale também para pedidos já confirmados, porque o endereço fica no cliente.
 - LGPD: o endereço não vai para os logs, os erros do banco não listam valores (`hide_parameters`) e o conteúdo de `mensagens_recebidas` é apagado quando a mensagem sai da fila (`PROCESSADA` ou `FALHOU`). Registros gravados antes da US-11 não são limpos automaticamente. O texto do cliente é enviado ao Gemini para interpretação.
 
+#### Geocodificação do endereço (US-17)
+
+- Ao confirmar o pedido, o endereço é convertido em coordenadas no [Nominatim](https://nominatim.org/) (OpenStreetMap). Sem cidade no texto, usa `GEOCODER_CIDADE_PADRAO`.
+- Resultado por endereço normalizado em `enderecos_geo` (também é o cache: o mesmo endereço não é consultado de novo).
+- `GET /pedidos/dia` devolve `endereco_status`: `PRONTO_PARA_ROTA`, `A_CORRIGIR` (não encontrado, ambíguo, ou candidatos a mais de `GEOCODER_AMBIGUO_KM` entre si) ou `PENDENTE` (serviço fora do ar ou `GEOCODER_ATIVO=false`; nada vai para o cache). O painel destaca "Endereço a corrigir".
+- `A_CORRIGIR`: o cliente recebe pedido de esclarecimento. Quando manda o endereço novo completo, ele substitui o dos pedidos confirmados marcados e é validado de novo.
+- LGPD: endereço e coordenadas não vão para o log. O endereço é enviado ao Nominatim (terceiro), como o texto vai ao Gemini.
+
 ## 5. Comandos do dia a dia
 
 ```bash
@@ -188,7 +196,7 @@ No PowerShell, defina as mesmas variáveis com `$env:NOME = "valor"` antes de `p
 
 1. **Catálogo e admin**: endpoints CRUD de `Produto` + comandos de admin pelo WhatsApp (`ADMIN_NUMBERS`), casando `ItemPedido.nome` com `Produto` e calculando valor estimado.
 2. **Seleção de pedidos para entrega** (status `CONFIRMADO` → carregado no veículo).
-3. **Rotas**: geocodificar endereços (Google Geocoding API) e resolver o TSP com `ortools`; gerar o link `https://www.google.com/maps/dir/...`.
+3. **Rotas**: resolver o TSP com `ortools` sobre as coordenadas de `enderecos_geo` (US-17, Nominatim); gerar o link `https://www.google.com/maps/dir/...`.
 4. **Painel React** consumindo esta API (CORS + autenticação).
 5. **Alembic**, testes dos serviços e deploy (VPS com Docker Compose).
 

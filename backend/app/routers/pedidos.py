@@ -6,7 +6,7 @@ from sqlalchemy.orm import selectinload
 from app.database import get_session
 from app.models import ItemPedido, Pedido, StatusPedido
 from app.routers.auth import get_current_admin
-from app.services import pedidos_dia
+from app.services import geocodificacao, pedidos_dia
 
 # Pedidos e dados de clientes só para o administrador autenticado (US-02).
 router = APIRouter(prefix="/pedidos", tags=["pedidos"], dependencies=[Depends(get_current_admin)])
@@ -48,7 +48,9 @@ async def pedidos_do_dia(session: AsyncSession = Depends(get_session)):
         .where(Pedido.status == StatusPedido.CONFIRMADO, Pedido.criado_em >= inicio, Pedido.criado_em < fim)
         .order_by(Pedido.criado_em)
     )
-    return [pedidos_dia.resumo(p) for p in result]
+    pedidos = list(result)
+    status = await geocodificacao.status_de(session, [p.endereco for p in pedidos])
+    return [pedidos_dia.resumo(p) | {"endereco_status": status[p.endereco]} for p in pedidos]
 
 
 @router.get("/separacao")

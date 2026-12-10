@@ -97,6 +97,25 @@ class ItemPedido(Base):
     pedido: Mapped[Pedido] = relationship(back_populates="itens")
 
 
+class StatusGeo(str, enum.Enum):
+    OK = "OK"
+    NAO_ENCONTRADO = "NAO_ENCONTRADO"
+    AMBIGUO = "AMBIGUO"
+
+
+class EnderecoGeo(Base):
+    """Resultado da geocodificação por endereço normalizado (US-17). Também é o cache: a mesma chave não é
+    consultada de novo. Tabela própria porque create_all não altera tabelas existentes."""
+
+    __tablename__ = "enderecos_geo"
+
+    chave: Mapped[str] = mapped_column(String(255), primary_key=True)
+    status: Mapped[StatusGeo] = mapped_column(Enum(StatusGeo))
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
+    consultado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class StatusMensagem(str, enum.Enum):
     PENDENTE = "PENDENTE"  # recebida, ainda sem resposta definitiva (em processamento ou aguardando retentativa)
     PROCESSADA = "PROCESSADA"

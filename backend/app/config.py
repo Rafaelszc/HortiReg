@@ -50,6 +50,14 @@ class Settings(BaseSettings):
     # Reserva da mensagem enquanto alguém a processa (evita dois processamentos simultâneos)
     fila_reserva_segundos: float = 120
 
+    # Geocodificação dos endereços (US-17): Nominatim/OpenStreetMap, 1 req/s e User-Agent obrigatórios
+    geocoder_ativo: bool = True
+    geocoder_url: str = "https://nominatim.openstreetmap.org"
+    geocoder_user_agent: str = "HortiReg/2.0 (trabalho academico UEPB)"
+    geocoder_cidade_padrao: str = "Campina Grande, PB"
+    geocoder_timeout_segundos: float = 10
+    geocoder_ambiguo_km: float = 1.0  # resultados mais distantes que isso entre si = endereço ambíguo
+
     # Token do webhook (SCRUM: segurança). Vazio = webhook aberto; defina em qualquer ambiente exposto.
     webhook_token: str = ""
 

@@ -11,7 +11,7 @@ from app.config import settings
 from app.database import SessionLocal
 from app.models import Cliente, ItemPedido, Pedido, RascunhoEndereco, StatusPedido
 from app.schemas.pedido import EnderecoExtraido, PedidoExtraido
-from app.services import audio, catalogo, endereco, expiracao, fila, llm, whatsapp
+from app.services import audio, catalogo, endereco, expiracao, fila, geocodificacao, llm, whatsapp
 from app.services.webhook_auth import exigir_token
 
 router = APIRouter(prefix="/webhook", tags=["webhook"])
@@ -294,3 +294,5 @@ async def _tratar_resposta(session: AsyncSession, cliente: Cliente, pedido: Pedi
         "cancelar": f"❌ Pedido #{pedido.id} cancelado.",
     }[opcao]
     await whatsapp.enviar_texto(cliente.telefone, resposta)
+    if opcao == "confirmar" and (aviso := await geocodificacao.aviso_confirmacao(session, pedido)):
+        await whatsapp.enviar_texto(cliente.telefone, aviso)

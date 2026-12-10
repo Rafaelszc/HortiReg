@@ -84,6 +84,8 @@ export type PedidoDoDia = {
   cliente: string;
   telefone: string;
   endereco: string | null;
+  // US-17: resultado da geocodificação do endereço
+  endereco_status?: "PRONTO_PARA_ROTA" | "A_CORRIGIR" | "PENDENTE";
   itens: { nome: string; quantidade: number; unidade: string }[];
   valor: number;
   status: StatusPedido;

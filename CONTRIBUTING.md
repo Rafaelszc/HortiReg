@@ -50,11 +50,36 @@ Fluxo de trabalho do HortiReg. Vale para código, testes e documentação. Acord
 - Prazo da primeira resposta do revisor: 1 dia útil.
 - O revisor confere: critérios de aceite cobertos por teste, CI verde, ausência de segredos, docs atualizados.
 
-## CI
+## Pipeline de CI
 
-`.github/workflows/ci.yml` roda em todo push e PR: gitleaks, bandit, pip-audit, npm audit, ruff, pytest (cobertura ≥ 80%) e Cypress. Push roda `@smoke`; PR roda `@smoke or @regressao` (sempre sem `@wip`).
+`.github/workflows/ci.yml` roda em todo push e em PR para `main`/`develop`. Push roda `@smoke`; PR roda `@smoke or @regressao` (sempre sem `@wip`).
 
-Falha no CI bloqueia o merge. Quem abriu o PR corrige; falha do pipeline em si é com o DevOps.
+| Job | O que faz | Bloqueia merge |
+|---|---|---|
+| Segredos (gitleaks) | Procura segredo no histórico do PR | Sim |
+| Segurança | `bandit` (backend), `pip-audit` e `npm audit` (alta/crítica) | Sim |
+| API (ruff, pytest, pytest-bdd) | Postgres 16 de serviço; `ruff check`; `pytest --cov=app --cov-fail-under=80` | Sim |
+| Painel (Cypress + Cucumber) | Sobe API e `vite preview` em `127.0.0.1:5173`; Cypress no **Electron** com as tags do evento | Sim |
+
+`deploy-homologacao.yml` (push/PR em `main`/`develop` e manual) ensaia deploy e rollback da homologação local e registra o tempo fora do ar (Q-10).
+
+Segredos do CI: nenhum fixo. `JWT_SECRET` é gerado por run com `openssl rand`; o Postgres de serviço usa `test:test`.
+
+Por que Electron: o Chrome do runner `ubuntu-latest` muda sem aviso. Com o Chrome 158, o Cypress 16.2 quebrava ao abrir o segundo spec (`Error: * is not a valid URL`). O Electron vem com o Cypress e só muda quando o Cypress é atualizado.
+
+Reproduzir o job do painel localmente (API em `:8000` com o admin do seed):
+
+```bash
+cd frontend && npm ci && npm run build
+npx vite preview --port 5173 --strictPort &
+ADMIN_LOGIN=... ADMIN_PASSWORD=... TAGS='(@smoke or @regressao) and not @wip' npx cypress run --browser electron
+```
+
+Falha no CI bloqueia o merge. Quem abriu o PR corrige. Falha do pipeline em si fica com o DevOps, que confere o CI dos PRs abertos em cada daily.
+
+### Dependências (Dependabot)
+
+`.github/dependabot.yml`: pip, npm e GitHub Actions, **mensal**, com minor e patch agrupados num PR por ecossistema e no máximo 3 PRs abertos. Major vem em PR próprio. Security update chega na hora, fora do ciclo. O PR do Dependabot segue a mesma regra: CI verde e 1 aprovação.
 
 ## Issues e bugs
 

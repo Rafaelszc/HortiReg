@@ -168,7 +168,9 @@ jobs:
         with:
           working-directory: frontend
           install: false
-          browser: chrome
+          # Electron vem com o Cypress: não muda quando o runner atualiza o Chrome.
+          # Chrome 158 + Cypress 16.2 quebra na troca de spec ("* is not a valid URL").
+          browser: electron
         env:
           TAGS: ${{ github.event_name == 'push' && '@smoke and not @wip' || '(@smoke or @regressao) and not @wip' }}
       - uses: actions/upload-artifact@v4

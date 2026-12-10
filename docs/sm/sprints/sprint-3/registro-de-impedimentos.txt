@@ -1,0 +1,75 @@
+================================================================================
+        REGISTRO DE IMPEDIMENTOS - SPRINT 3 / RELEASE 2 - HORTIREG (G13)
+================================================================================
+Projeto: HortiReg (Grupo 13) – Vendas e logística de hortifrúti via Mensageria
+Release: R2 | Período da Sprint 3: 16/11/2026 a 26/11/2026
+Responsáveis: Nidlan Hendell (PO), Rafael (SM/DevOps), Julio Cesar (QA)
+Data de Fechamento da Sprint: 26/11/2026
+
+--------------------------------------------------------------------------------
+1. IMPEDIMENTO PRINCIPAL DA SPRINT 3 (IMP-12)
+--------------------------------------------------------------------------------
+
+ID: IMP-12
+TÍTULO: Bloqueio técnico/operacional na integração com o WhatsApp e mudança emergencial de escopo para Telegram Bot API
+DATA DE ABERTURA: 16/11/2026 (identificado formalmente e debatido na reunião de 24/11/2026)
+DONO DA REMOÇÃO: Equipe (Nidlan, Rafael, Julio)
+IMPACTO: Bloqueio total do fluxo de pedidos por mensageria na primeira semana da Sprint 3.
+A equipe não conseguiu avançar nas tasks originais entre 16/11 e 24/11, mantendo o gráfico
+de Burndown estagnado em 43 pontos de história por mais de 8 dias consecutivos.
+
+DESCRIÇÃO DETALHADA DO BLOQUEIO:
+Durante o desenvolvimento da integração de recebimento de pedidos da Release 2, identificamos
+um bloqueio técnico e operacional intransponível na integração com o WhatsApp:
+1. API Oficial do WhatsApp (Cloud API / Meta Business):
+   - Exige conta comercial verificada na Meta, processo burocrático de homologação empresarial
+     e cobrança por mensagens incompatíveis com o escopo acadêmico, financeiro e prazo da disciplina.
+2. APIs de Terceiros Não Oficiais (Evolution API / Baileys):
+   - Apresentam altíssimo risco de bloqueio, desconexão silenciosa ou banimento definitivo do número
+     durante os ciclos intensivos de teste e demonstração do projeto para a banca avaliadora.
+
+AÇÃO TOMADA PELA EQUIPE (MUDANÇA DE ESCOPO / PIVOTAMENTO):
+Para não travar a entrega da Release 2 e assegurar um fluxo funcional de envio de pedidos
+(texto e áudio) para o feirante, a equipe deliberou na reunião de 24/11/2026:
+1. Registrar o impedimento técnico na demanda original do WhatsApp no Jira.
+2. Direcionar a integração de mensageria para um Bot no Telegram (via Telegram Bot API oficial,
+   100% gratuita, sem risco de banimento, estável e com suporte nativo a webhooks e mensagens de voz).
+3. Criar 2 novas tasks no Jira vinculadas a essa mudança emergencial:
+   - Task 1: Estudo de bots no Telegram (validação técnica de webhooks, comandos, texto e áudio).
+   - Task 2: Aplicação dos bots no sistema (integração completa do bot ao fluxo de pedidos do HortiReg).
+
+DÚVIDAS FORMULADAS PARA ALINHAMENTO COM A PROFESSORA:
+1. Mapeamento no Jira: Devemos manter a US/Task original do WhatsApp como "Cancelada/Bloqueada"
+   e vincular as duas novas tasks do Telegram a ela, ou substituir a descrição da US original
+   mantendo o histórico nos comentários?
+2. Impacto nas Métricas (Burndown / Velocity): Como essas duas tasks entraram no meio da sprint
+   por conta do impedimento (fazendo o trabalho restante subir de 38 para 49 pontos em 25/11),
+   devemos pontuá-las normalmente na sprint atual ou tratá-las como ajuste de escopo na ata?
+3. Atualização de Riscos: Basta atualizar o card/planilha de riscos existente (materialização do risco
+   de integração externa + mitigação via Telegram) e registrar na ata da cerimônia?
+
+SITUAÇÃO ATUAL:
+Mitigado e implementado tecnicamente no repositório. O bot do Telegram foi desenvolvido e integrado
+ao backend entre 25/11 e 26/11. Aguardando apenas a orientação presencial da professora para o ajuste
+formal dos cards no Jira.
+
+--------------------------------------------------------------------------------
+2. STATUS DOS DEMAIS IMPEDIMENTOS DO PROJETO (HISTÓRICO)
+--------------------------------------------------------------------------------
+- IMP-01 (Capacity drop / encerramento de unidade acadêmica): Resolvido em 12/11/2026.
+- IMP-02 a IMP-04 (CI queued, gitleaks/lint PR #18, conflitos de merge): Resolvidos na Sprint 2.
+- IMP-05 (Proteção de branch / bypass): Resolvido; regras de aprovação ativas.
+- IMP-06 (Falta do tipo Bug no Jira): Resolvido; issues cadastradas.
+- IMP-07 (Ambiente de homologação): Parcial; execução funcional via container e túnel webhook seguro.
+- IMP-08 (Conjunto de 50 áudios golden set): Aberto; replanejado para a Release 3.
+- IMP-09 (Aceite formal do PO registrado no Jira): Em regularização no fechamento da R2.
+- IMP-10 (Inconsistência documental e bugs legados da R1): Resolvido em 12/11/2026.
+- IMP-11 (Sessão de teste de usabilidade): Aberto; agendamento previsto para a R3/R4.
+
+--------------------------------------------------------------------------------
+3. QUADRO RESUMO (SPRINT 3)
+--------------------------------------------------------------------------------
+- Impedimentos Ativos no Ciclo: 4 abertos/parciais (IMP-07, IMP-08, IMP-09, IMP-11) + IMP-12 (Novo / Mitigado).
+- Impacto Principal no Burndown: Inclusão das tarefas do Telegram em 25/11 gerou acréscimo de escopo (+6 a +11 SP),
+  seguido por mutirão de desenvolvimento que liquidou a maior parte das pendências em 26/11.
+================================================================================

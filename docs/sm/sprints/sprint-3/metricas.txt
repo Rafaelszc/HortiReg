@@ -1,0 +1,69 @@
+================================================================================
+                    MÉTRICAS - SPRINT 3 - HORTIREG (G13)
+================================================================================
+Projeto: HortiReg (Grupo 13) – Vendas e logística de hortifrúti via Mensageria
+Responsável pelo registro: Rafael (Scrum Master da R2)
+Período: 16/11/2026 a 26/11/2026 | Data da Medição: 26/11/2026 (Fechamento da R2)
+
+--------------------------------------------------------------------------------
+1. INDICADORES DE ESCOPO E PONTOS DE HISTÓRIA (BURNDOWN)
+--------------------------------------------------------------------------------
+Fonte de Dados: Gráfico de Burndown oficial do Jira (`Burndown.png`)
+
+- Story Points Planejados Inicialmente: 43 SP
+- Acréscimo de Escopo no Meio da Sprint (25/11): +6 SP
+  * Task 1: Estudo de bots no Telegram (validação técnica)
+  * Task 2: Aplicação e integração do bot no sistema HortiReg
+- Total Consolidado da Sprint 3: 49 Story Points
+- Story Points Entregues e Aceitos: 42 Story Points
+- Story Points Restantes / Não Concluídos: ~7 Story Points
+  * Tarefa residual transferida para a R3: [DA-DISP-I2-02 / SCRUM-51] Deploy em homologação dedicada.
+- Taxa de Conclusão do Escopo: 85,7% do escopo total consolidado (42/49 SP).
+
+--------------------------------------------------------------------------------
+2. HISTÓRICO E COMPARAÇÃO DE VELOCIDADE (VELOCITY CHART)
+--------------------------------------------------------------------------------
+Fonte de Dados: Gráfico de Velocidade oficial do Jira (`Velocidade.png`)
+
+| Sprint / Release | Pontos Consolidados (Planejados) | Pontos Concluídos (Entregues) | Taxa de Entrega |
+|:-----------------|:--------------------------------:|:-----------------------------:|:---------------:|
+| Sprint 1 (R1)    | 21 SP                            | 21 SP                         | 100,0%          |
+| Sprint 2 (R2)    | 18 SP                            | 15 SP                         | 83,3%           |
+| Sprint 3 (R2)    | 49 SP (43 inicial)               | 42 SP                         | 85,7%           |
+
+Média Histórica de Velocidade (antes da S3): 18 pontos por sprint.
+Análise da Velocidade na S3:
+A entrega de 42 pontos na Sprint 3 representa um pico atípico resultante do mutirão
+emergencial concentrado em 48 horas (25 e 26/11) para superar o bloqueio técnico do WhatsApp
+e viabilizar a entrega da Release 2.
+
+--------------------------------------------------------------------------------
+3. INTERPRETAÇÃO E ANÁLISE DA CURVA DO BURNDOWN
+--------------------------------------------------------------------------------
+A curva de trabalho restante do Jira apresenta três fases muito nítidas:
+
+1. Fase de Estagnação (16/11 a 24/11):
+   - A linha permaneceu totalmente horizontal e reta em 43 pontos durante mais de 8 dias.
+   - Diagnóstico: A equipe enfrentou bloqueio total e incerteza com a integração do WhatsApp,
+     não entregando nenhuma tarefa do backlog durante esse intervalo.
+
+2. Fase de Pivotamento e Acréscimo de Escopo (24/11 a 25/11):
+   - Na terça-feira (24/11), ocorreu a reunião extraordinária de emergência.
+   - Em 25/11, foram adicionadas ao board as duas tasks do Telegram, elevando a curva
+     de 38 para 49 pontos (fenômeno visível no gráfico do Jira).
+
+3. Fase de Recuperação em Penhasco (25/11 a 26/11):
+   - Queda rápida e vertiginosa de 49 para 38 -> 23 -> ~7 pontos nas últimas 36 horas.
+   - Conclusão das integrações do bot no Telegram, regularização das US-07 e US-09 e
+     fechamento dos PRs da Release 2.
+
+--------------------------------------------------------------------------------
+4. INDICADORES DE QUALIDADE E TESTES
+--------------------------------------------------------------------------------
+- Novos Cenários Mapeados: 30 cenários de teste funcionais e de borda documentados em
+  `docs/qa/Plano_Cenarios_de_Teste_Bot.md` (carrinho, áudio, catálogo e segurança).
+- Cobertura de Testes Automatizados no CI: Mantida acima de 90% na branch `develop`.
+- Bugs Críticos ou Altos em Aberto: 0.
+- Bugs Médios em Aberto: BUG-03 mitigado funcionalmente via bot do Telegram (respostas
+  amigáveis em falha de IA).
+================================================================================

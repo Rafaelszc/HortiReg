@@ -1,0 +1,55 @@
+================================================================================
+                    REGISTRO DE DAILIES - SPRINT 3 - HORTIREG
+================================================================================
+Projeto: HortiReg (Grupo 13) – Vendas e logística de hortifrúti
+Facilitação e registro: Rafael (Scrum Master da R2)
+Integrantes: Nidlan Hendell (PO), Rafael (SM/DevOps), Julio Cesar (QA)
+Período da Sprint 3: 16/11/2026 a 26/11/2026
+
+--------------------------------------------------------------------------------
+DAILY 1 - TERÇA-FEIRA, 17/11/2026, 20:00h
+--------------------------------------------------------------------------------
+Presentes: Nidlan Hendell, Rafael, Julio Cesar | Duração: 15 min
+- Nidlan: Alinhando critérios de aceite da US-07 e US-09; próximo: validar regras com o time.
+- Rafael: Tentativa de reestabelecer contêiner da Evolution API e webhook local.
+- Julio: Preparando casos de teste para o fluxo de áudio e desambiguação.
+- Impedimentos: Instabilidade e desconexão frequente na instância de WhatsApp.
+
+--------------------------------------------------------------------------------
+DAILY 2 - QUINTA-FEIRA, 19/11/2026, 20:00h
+--------------------------------------------------------------------------------
+Presentes: Nidlan Hendell, Rafael, Julio Cesar | Duração: 12 min
+- Nidlan: Travado aguardando ambiente funcional de mensageria para testar cenários.
+- Rafael: Investigando opções oficiais do WhatsApp Business API; constatada exigência de CNPJ e verificação da Meta.
+- Julio: Testando simulações de payload via Postman, mas sem canal real para cliente.
+- Impedimentos: Bloqueio técnico total na integração com o WhatsApp (IMP-12 se desenhando). Nenhuma tarefa avançada no Jira.
+
+--------------------------------------------------------------------------------
+REUNIÃO EXTRAORDINÁRIA - TERÇA-FEIRA, 24/11/2026, 20:00h
+--------------------------------------------------------------------------------
+Presentes: Nidlan Hendell, Rafael, Julio Cesar | Duração: 1h30min
+* Pauta: Alinhamento de emergência sobre a paralisia das tasks e pivotamento para o Telegram.
+* Resumo: O Scrum Master registrou que até aquele momento a equipe não havia feito absolutamente nada
+  das tasks da sprint (burndown estagnado em 43 SP). O time decidiu formalmente abandonar o WhatsApp
+  e migrar para a Telegram Bot API. Criadas as Tasks de Estudo do Telegram e Aplicação no Sistema.
+  (Ata completa documentada em `ata-reuniao-24-11.txt`).
+
+--------------------------------------------------------------------------------
+DAILY 3 - QUARTA-FEIRA, 25/11/2026, 20:00h
+--------------------------------------------------------------------------------
+Presentes: Nidlan Hendell, Rafael, Julio Cesar | Duração: 20 min
+- Nidlan: Validação das mensagens de resposta e cardápio de produtos no Telegram.
+- Rafael: Bot criado no BotFather, webhook HTTPS configurado em `/webhook/telegram` e roteamento de texto ativo.
+- Julio: Implementação da recepção e download de áudios `.ogg` enviados pelo Telegram e envio para o Gemini.
+- Impedimentos: Nenhum impeditivo novo; ritmo de desenvolvimento acelerado para compensar o atraso.
+- Burndown: Subiu para 49 SP pela inclusão das tasks do Telegram e caiu para 38 SP no fim da noite.
+
+--------------------------------------------------------------------------------
+DAILY 4 - QUINTA-FEIRA, 26/11/2026, 18:30h (Pré-Review)
+--------------------------------------------------------------------------------
+Presentes: Nidlan Hendell, Rafael, Julio Cesar | Duração: 15 min
+- Nidlan: Aceite funcional do bot no Telegram para texto e voz; validação do fluxo de ponta a ponta.
+- Rafael: Alinhamento das métricas, atualização dos gráficos de Burndown e Velocity e fechamento dos PRs.
+- Julio: Validação dos 30 cenários de teste funcionais e de borda (Plano_Cenarios_de_Teste_Bot.md).
+- Status final da Sprint: ~42 pontos concluídos com sucesso e ~7 pontos residuais em homologação.
+================================================================================

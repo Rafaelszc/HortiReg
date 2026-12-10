@@ -19,6 +19,7 @@ Documento atualizado em **12/11/2026** refletindo as auditorias de qualidade, m�
 - [x] **`README.md`**: Matriz de documentos do plano de qualidade.
 - [x] **`Bugs_Sprint1_HortiReg.txt`**: Auditoria corrigida (IMP-10 resolvido): registra que a R1 não possuía o tipo Bug no Jira e documenta os 6 bugs da R2 (SCRUM-71 a SCRUM-76) com passos, evidência e severidade: 5 corrigidos e 1 aberto (BUG-06, Baixa). Atualizado em 25/11.
 - [x] **`Casos_de_Teste_Sprint1_HortiReg.txt`**: Matriz com os **61 casos de teste (CT-01 a CT-61)**, retrato de 12/11 (75 testes, 93,19%). Matriz vigente: `docs/qa/casos-de-teste.md` (regressão final de 25/11: 84 testes, 93,27%).
+- [x] **`Plano_Cenarios_de_Teste_Bot.md`**: Plano com os **30 cenários de teste funcionais e de borda** para o Bot de Pedidos (fluxo de carrinho, áudio/texto multimodal, desambiguação, endereço, expiração e segurança).
 
 ### 📁 `docs/sm/` (Scrum Master)
 - [x] **`acordos-de-trabalho.txt`**: Papéis definidos para R1 a R4 (PO e DevOps juntos da R2 em diante).
@@ -31,6 +32,15 @@ Documento atualizado em **12/11/2026** refletindo as auditorias de qualidade, m�
   * `ata-retrospectiva.txt`: Retrospectiva registrando pontos positivos (objetivos base e testes automatizados) e melhorias (gestão do tempo, comunicação, qualidade evitando acúmulo de PRs e documentação).
   * `metricas.txt`: Preenchido com dados medidos em 12/11/2026 (18 SP planejados, 16 entregues em CI, 5 pendentes na US-07).
   * `registro-de-impedimentos.txt`: Consolidado com os **11 impedimentos** (IMP-01 a IMP-11: 3 resolvidos, 3 parciais, 5 abertos).
+- [x] **`sprints/sprint-3/`**:
+  * `ata-reuniao-24-11.txt`: Ata da reunião de alinhamento de 24/11 abordando a paralisia inicial das tasks e a decisão emergencial de migração para o Telegram.
+  * `ata-planning.txt`: Planejamento inicial com meta de 43 SP.
+  * `ata-review.txt`: Demonstração do Bot no Telegram com áudio e texto, entrega de 42 SP e ~7 SP residuais.
+  * `ata-retrospectiva.txt`: Retrospectiva da Sprint 3 com lições sobre escalamento rápido de impedimentos e mutirão de 48h.
+  * `registro-de-impedimentos.txt`: Documentação completa do **IMP-12** (WhatsApp vs. Telegram, 2 novas tasks e dúvidas para a professora).
+  * `registro-dailies.txt`: Registro das dailies com o histórico da paralisia e a virada técnica.
+  * `metricas.txt`: Análise dos gráficos do Jira (Burndown em penhasco de 43 -> 49 -> 7 SP e Velocity com média 18).
+  * `Burndown.png` e `Velocidade.png`: Imagens oficiais do Jira salvas no diretório da sprint.
 
 ---
 

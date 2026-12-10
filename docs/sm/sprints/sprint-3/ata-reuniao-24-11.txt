@@ -1,0 +1,62 @@
+================================================================================
+        ATA DE REUNIÃO EXTRAORDINÁRIA DE ALINHAMENTO - SPRINT 3
+================================================================================
+Projeto: HortiReg (Grupo 13) – Vendas e logística de hortifrúti
+Data: Terça-feira, 24 de novembro de 2026 | Horário: 20:00h às 21:30h
+Local: Reunião Online (Google Meet)
+Facilitação: Rafael (Scrum Master e DevOps)
+Presentes:
+- Nidlan Hendell (Product Owner)
+- Rafael (Scrum Master / DevOps)
+- Julio Cesar (QA / Desenvolvedor)
+
+--------------------------------------------------------------------------------
+1. PAUTA DA REUNIÃO
+--------------------------------------------------------------------------------
+1. Diagnóstico crítico da Sprint 3 e estagnação das tarefas no Jira.
+2. Inviabilidade técnica/operacional da integração com a API do WhatsApp.
+3. Decisão de mudança emergencial de escopo para a Bot API do Telegram.
+4. Definição imediata dos próximos passos, criação de novas tasks e plano de ação.
+5. Formulação de dúvidas de processo para alinhamento com a professora.
+
+--------------------------------------------------------------------------------
+2. DIAGNÓSTICO DO TIME: PARALISIA DAS TASKS
+--------------------------------------------------------------------------------
+O Scrum Master (Rafael) abriu a reunião apresentando o gráfico de Burndown da Sprint 3:
+- O trabalho restante permaneceu estagnado exatamente em 43 pontos desde o início da
+  sprint em 16/11 até o presente dia (24/11).
+- Foi colocado abertamente na reunião que o time "não tinha feito absolutamente nada das
+  tasks da sprint até aquela data", gerando alto risco de reprovação ou entrega vazia na
+  Release 2 (prevista para encerramento em 26/11).
+- Causa Raiz: Incerteza e bloqueio técnico sobre como viabilizar o recebimento de mensagens
+  pelo WhatsApp sem incorrer em custos empresariais proibitivos (WhatsApp Cloud API) e sem
+  arriscar o banimento do número pessoal/acadêmico da equipe por uso de gateways não oficiais.
+
+--------------------------------------------------------------------------------
+3. DELIBERAÇÃO: TRANSIÇÃO PARA O TELEGRAM
+--------------------------------------------------------------------------------
+Após análise técnica, a equipe debateu quais seriam os próximos passos para salvar a release:
+- Ficou evidente que insistir no WhatsApp colocaria a entrega em risco terminal.
+- Foi decidida por unanimidade a migração do canal de mensageria para um Bot oficial no Telegram.
+- Vantagens determinantes do Telegram:
+  * Bot API 100% oficial, estável e gratuita (sem custos de verificação da Meta).
+  * Sem risco de banimento de chip ou bloqueio anti-spam durante testes e demonstração.
+  * Suporte nativo e documentado a webhooks HTTPS e download direto de mensagens de áudio/voz.
+  * Preservação integral de toda a inteligência do backend (FastAPI, LLM Gemini, catálogo e banco de dados).
+
+--------------------------------------------------------------------------------
+4. PRÓXIMOS PASSOS E PLANO DE AÇÃO EMERGENCIAL (48 HORAS)
+--------------------------------------------------------------------------------
+Para recuperar o tempo perdido e realizar a entrega até 26/11:
+1. Criação imediata de 2 novas tasks técnicas no Jira:
+   * Task 1: "Estudo de bots no Telegram (validação técnica de webhooks, texto e áudio)".
+     - Responsável: Julio Cesar / Apoio de Rafael.
+   * Task 2: "Aplicação dos bots no sistema (integração do bot ao fluxo de pedidos do HortiReg)".
+     - Responsável: Toda a equipe.
+2. Mutirão de Desenvolvimento nos dias 25/11 e 26/11:
+   - Configurar o bot via BotFather, criar o webhook `/webhook/telegram` e rotear mensagens para o `LLMService`.
+   - Ajustar o pipeline de CI e rodar os testes automatizados com o novo formato de payload.
+3. Mapeamento das Dúvidas para a Professora:
+   - Nidlan (PO) estruturou o documento oficial de alinhamento para sanar dúvidas sobre como registrar
+     as tasks adicionais no Jira e o reflexo das mudanças no Burndown e Velocity.
+================================================================================

@@ -1,0 +1,56 @@
+================================================================================
+            ATA DA RETROSPECTIVA - SPRINT 3 (FIM DA RELEASE 2)
+================================================================================
+Projeto: HortiReg (Grupo 13) – Vendas e logística de hortifrúti
+Data: 26 de novembro de 2026 | Local: Reunião Online
+Facilitação: Rafael (Scrum Master da R2)
+Presentes: Nidlan Hendell, Rafael, Julio Cesar
+
+--------------------------------------------------------------------------------
+1. O QUE FUNCIONOU BEM (PONTOS FORTES)
+--------------------------------------------------------------------------------
+- Capacidade de Adaptação e Resposta Rápida do Time:
+  * Após a reunião decisiva de terça-feira (24/11), a equipe pivotou com maturidade
+    e coragem da integração problemática do WhatsApp para a Bot API do Telegram.
+- Força de Entrega e Foco em 48 Horas:
+  * O time conseguiu em dois dias (25/11 e 26/11) estudar a API do Telegram, construir o
+    webhook, adaptar o serviço de IA e entregar um bot plenamente funcional de texto e áudio.
+- Qualidade Técnica e Manutenibilidade da Arquitetura:
+  * Como a arquitetura do HortiReg foi desacoplada em serviços (`services/llm.py`,
+    `services/audio.py`, `services/catalogo.py`), a troca do canal de mensageria não exigiu
+    reescrever a regra de negócio nem os modelos do banco de dados.
+
+--------------------------------------------------------------------------------
+2. O QUE PRECISAMOS MELHORAR (OPORTUNIDADES E PONTOS CRÍTICOS)
+--------------------------------------------------------------------------------
+- Paralisia Inicial e Demora em Escalar Impedimentos:
+  * O time passou os primeiros 8 dias da sprint (16/11 a 24/11) sem fazer absolutamente nada
+    das tarefas registradas no Jira. O bloqueio com o WhatsApp deveria ter sido formalizado
+    e escalado nas primeiras 48 horas da sprint, e não na véspera da Review.
+- Curva em "Penhasco" no Gráfico de Burndown:
+  * O burndown ficou reto em 43 pontos por mais de uma semana, subiu para 49 pontos com a
+    inclusão emergencial das tasks do Telegram e despencou apenas no último dia (26/11).
+    Isso reflete trabalho acumulado em lote e pressão excessiva de fechamento.
+- Débito no Ambiente de Homologação:
+  * A sobrecarga de implementar o bot fez a equipe adiar o deploy automatizado em servidor
+    externo (deixando cerca de 7 story points residuais não concluídos na sprint).
+
+--------------------------------------------------------------------------------
+3. PLANO DE AÇÃO PARA A SPRINT 4 (INÍCIO DA RELEASE 3)
+--------------------------------------------------------------------------------
+| Ação de Melhoria                                      | Responsável   | Prazo      | Card no Jira |
+|-------------------------------------------------------|---------------|:----------:|:------------:|
+| Formalizar alinhamento da mudança do Telegram com a professora | Nidlan (PO)   | 27/11/2026 | SCRUM-ALIN-01|
+| Ajustar cards e pontuações do Telegram no Jira         | Rafael (SM)   | 28/11/2026 | SCRUM-ALIN-02|
+| Configurar servidor fixo de homologação com Docker Compose| Rafael (DevOps)| 03/12/2026 | SCRUM-51     |
+| Gravar o conjunto de 50 áudios para teste de precisão | Julio Cesar(QA)| 05/12/2026 | SCRUM-47     |
+| Regra de escalamento: impedimento sem solução em 48h vira reunião extraordinária | Toda a equipe | Contínuo   | SCRUM-PROC-05|
+
+--------------------------------------------------------------------------------
+4. STATUS DAS AÇÕES DA RETROSPECTIVA ANTERIOR (SPRINT 2)
+--------------------------------------------------------------------------------
+- Ação 1 (Concluir US-07 e US-09): Concluídas e demonstradas no fechamento da Sprint 3.
+- Ação 2 (Qualidade evitando acúmulo de PRs): Não cumprida na primeira semana devido à
+  paralisia técnica; corrigida com PRs enxutos e focados durante o mutirão do Telegram.
+- Ação 3 (Sincronização de atas e documentação): Cumprida integralmente no encerramento da R2.
+================================================================================

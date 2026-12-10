@@ -11,7 +11,7 @@ from app.config import settings
 from app.database import SessionLocal
 from app.models import Cliente, ItemPedido, Pedido, RascunhoEndereco, StatusPedido
 from app.schemas.pedido import EnderecoExtraido, PedidoExtraido
-from app.services import audio, catalogo, endereco, expiracao, fila, geocodificacao, llm, whatsapp
+from app.services import admin_catalogo, audio, catalogo, endereco, expiracao, fila, geocodificacao, llm, whatsapp
 from app.services.webhook_auth import exigir_token
 
 router = APIRouter(prefix="/webhook", tags=["webhook"])
@@ -86,6 +86,11 @@ async def processar_mensagem(data: dict) -> None:
         eh_audio = "audioMessage" in msg
 
         async with SessionLocal() as session:
+            # Número autorizado: comando de catálogo (US-18) vem antes do fluxo de pedido
+            if telefone in settings.admin_list and (texto or eh_audio):
+                if await _tratar_catalogo(session, telefone, key, texto, msg):
+                    return
+
             cliente = await _obter_cliente(session, telefone, data.get("pushName"))
 
             # Etapa 2: com pedido pendente, valem as opções 1, 2 e 3 ou o endereço; nada vira pedido novo
@@ -161,11 +166,25 @@ async def processar_mensagem(data: dict) -> None:
         log.exception("Erro ao processar mensagem do WhatsApp")
 
 
-async def _extrair_do_texto(key: dict, texto: str, msg_falha: str) -> PedidoExtraido:
+async def _tratar_catalogo(session: AsyncSession, telefone: str, key: dict, texto: str | None, msg: dict) -> bool:
+    """True se a mensagem do administrador era sobre o catálogo (já respondida)."""
+
+    async def extrair():
+        if texto:
+            return await _extrair_do_texto(key, texto, MSG_IA_FALHA, llm.interpretar_catalogo)
+        return await _extrair_do_audio(telefone, key, msg["audioMessage"], llm.interpretar_catalogo)
+
+    resposta = await admin_catalogo.tratar(session, telefone, texto, extrair)
+    if resposta:
+        await whatsapp.enviar_texto(telefone, resposta)
+    return resposta is not None
+
+
+async def _extrair_do_texto(key: dict, texto: str, msg_falha: str, interpretar=None) -> PedidoExtraido:
     """Interpreta o texto. Se a IA falhar ou demorar, a fila tenta de novo (RK-03: a mensagem nunca se perde)."""
     try:
         return await asyncio.wait_for(
-            llm.extrair_pedido(texto=texto),
+            (interpretar or llm.extrair_pedido)(texto=texto),
             timeout=settings.ia_texto_timeout_segundos,
         )
     except Exception as erro:
@@ -173,7 +192,7 @@ async def _extrair_do_texto(key: dict, texto: str, msg_falha: str) -> PedidoExtr
         raise fila.FalhaTransitoria(msg_falha) from erro
 
 
-async def _extrair_do_audio(telefone: str, key: dict, msg_audio: dict) -> PedidoExtraido | None:
+async def _extrair_do_audio(telefone: str, key: dict, msg_audio: dict, interpretar=None) -> PedidoExtraido | None:
     """Valida, baixa e interpreta o áudio. Recusa definitiva avisa e devolve None; falha técnica vai para a fila."""
     rejeicao = audio.validar(msg_audio)
     if rejeicao is audio.Rejeicao.FORMATO:
@@ -187,7 +206,9 @@ async def _extrair_do_audio(telefone: str, key: dict, msg_audio: dict) -> Pedido
         dados = await whatsapp.baixar_audio(key)
         if audio.tamanho_valido(dados):
             return await asyncio.wait_for(
-                llm.extrair_pedido(audio=dados, audio_mime=audio.mime_gemini(msg_audio.get("mimetype"))),
+                (interpretar or llm.extrair_pedido)(
+                    audio=dados, audio_mime=audio.mime_gemini(msg_audio.get("mimetype"))
+                ),
                 timeout=settings.audio_timeout_segundos,
             )
     except Exception as erro:

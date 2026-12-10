@@ -5,6 +5,7 @@ from google import genai
 from google.genai import errors, types
 
 from app.config import settings
+from app.schemas.catalogo import ComandoCatalogo
 from app.schemas.pedido import PedidoExtraido
 
 log = logging.getLogger("sgv.llm")
@@ -34,6 +35,16 @@ separando rua, numero, bairro e cidade, só com o que o cliente disse; nunca com
 produto; use "s/n" se o cliente disser que não tem. Sem endereço na mensagem, "endereco" fica vazio.
 Não repita o endereço na observação."""
 
+PROMPT_CATALOGO = """Você interpreta mensagens do administrador de uma feira de hortifrúti (texto ou áudio, em
+português do Brasil) que gerenciam o catálogo de produtos. Escolha "acao":
+- "alterar_preco": mudar o preço de um produto (ex: "mudar preço da banana para 6,50", "tomate agora é 8 reais").
+- "cadastrar": incluir um produto novo (ex: "cadastra jaca, 12 reais a unidade").
+- "inativar": o produto acabou ou deve sair da venda (ex: "tira o coentro do catálogo", "acabou a manga").
+- "reativar": o produto voltou a ser vendido.
+- "nenhuma": qualquer outra coisa, inclusive um pedido de compra (ex: "quero 2 kg de tomate") ou conversa.
+Preencha só o que foi dito. Nunca invente produto, preço ou unidade: se faltar, deixe vazio. Se não ficar claro
+qual é o produto ou o preço, deixe o campo vazio."""
+
 _client: genai.Client | None = None
 
 
@@ -50,7 +61,21 @@ async def extrair_pedido(
     audio_mime: str = "audio/ogg",
 ) -> PedidoExtraido:
     """Converte texto OU áudio em um PedidoExtraido (JSON validado pelo Pydantic)."""
-    partes: list = [PROMPT]
+    return await _gerar(PROMPT, PedidoExtraido, texto, audio, audio_mime)
+
+
+async def interpretar_catalogo(
+    texto: str | None = None,
+    audio: bytes | None = None,
+    audio_mime: str = "audio/ogg",
+) -> ComandoCatalogo:
+    """Entende um comando de catálogo do administrador (US-18)."""
+    return await _gerar(PROMPT_CATALOGO, ComandoCatalogo, texto, audio, audio_mime)
+
+
+async def _gerar(prompt: str, formato: type, texto: str | None, audio: bytes | None, audio_mime: str):
+    """Chama o Gemini (com o modelo reserva) e devolve a resposta no formato pedido."""
+    partes: list = [prompt]
     if texto:
         partes.append(f"Mensagem do cliente: {texto}")
     if audio:
@@ -69,13 +94,13 @@ async def extrair_pedido(
                 contents=partes,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
-                    response_schema=PedidoExtraido,
+                    response_schema=formato,
                     temperature=0,
                 ),
             )
             duracao_ms = (time.perf_counter() - inicio) * 1000
             log.info("Gemini (%s) respondeu em %.0fms", modelo, duracao_ms)
-            return resposta.parsed or PedidoExtraido()
+            return resposta.parsed or formato()
         except errors.APIError as exc:
             duracao_ms = (time.perf_counter() - inicio) * 1000
             ultimo_erro = exc

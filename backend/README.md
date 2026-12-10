@@ -208,6 +208,12 @@ No PowerShell, defina as mesmas variáveis com `$env:NOME = "valor"` antes de `p
 - Evolution API v2: https://doc.evolution-api.com
 - Gemini (saída estruturada e áudio): https://ai.google.dev/gemini-api/docs
 
+## Catálogo por mensagem (US-18)
+
+Os números de `ADMIN_NUMBERS` (WhatsApp) e os chats de `TELEGRAM_ADMIN_IDS` gerenciam o catálogo por texto ou áudio:
+mudar preço, cadastrar, inativar e reativar. O bot repete o que entendeu e só aplica depois do "sim" (vale 10 minutos
+e é descartado se o admin mandar outra coisa). As demais mensagens desses números seguem como pedido normal.
+
 ## Atualização de banco existente
 
 Sem Alembic, `create_all` não adiciona colunas. Em um banco criado antes do endereço por pedido e do reinício do prazo na edição, rode uma vez:

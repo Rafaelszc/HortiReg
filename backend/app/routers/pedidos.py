@@ -4,9 +4,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_session
-from app.models import ItemPedido, Pedido, StatusPedido
+from app.models import Pedido, StatusPedido
 from app.routers.auth import get_current_admin
-from app.services import geocodificacao, pedidos_dia
+from app.services import geocodificacao, pedidos_dia, separacao
 
 # Pedidos e dados de clientes só para o administrador autenticado (US-02).
 router = APIRouter(prefix="/pedidos", tags=["pedidos"], dependencies=[Depends(get_current_admin)])
@@ -55,14 +55,5 @@ async def pedidos_do_dia(session: AsyncSession = Depends(get_session)):
 
 @router.get("/separacao")
 async def relatorio_separacao(session: AsyncSession = Depends(get_session)):
-    """Total de cada produto nos pedidos CONFIRMADOS (lista de separação do dia)."""
-    from sqlalchemy import func
-
-    linhas = await session.execute(
-        select(ItemPedido.nome, ItemPedido.unidade, func.sum(ItemPedido.quantidade))
-        .join(Pedido)
-        .where(Pedido.status == StatusPedido.CONFIRMADO)
-        .group_by(ItemPedido.nome, ItemPedido.unidade)
-        .order_by(ItemPedido.nome)
-    )
-    return [{"produto": n, "unidade": u, "total": float(t)} for n, u, t in linhas]
+    """Total de cada produto nos pedidos CONFIRMADOS de hoje (lista de separação, US-13)."""
+    return await separacao.consolidar_hoje(session)

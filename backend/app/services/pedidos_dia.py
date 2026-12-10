@@ -23,7 +23,7 @@ def resumo(pedido: Pedido) -> dict:
         "id": pedido.id,
         "cliente": pedido.cliente.nome or pedido.cliente.telefone,
         "telefone": pedido.cliente.telefone,
-        "endereco": pedido.cliente.endereco,
+        "endereco": pedido.endereco,
         "itens": [
             {"nome": i.nome, "quantidade": float(i.quantidade), "unidade": i.unidade} for i in pedido.itens
         ],

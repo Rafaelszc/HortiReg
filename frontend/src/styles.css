@@ -1101,3 +1101,10 @@ details[open] .pedido-seta {
 .campo select option {
   color: #000;
 }
+
+.exportacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}

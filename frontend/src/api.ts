@@ -47,6 +47,12 @@ export function expiracao(token: string): number | null {
   }
 }
 
+export type Canal = { canal: string; conectado: boolean; alerta: boolean; mensagem: string | null };
+
+export function situacaoCanais(token: string) {
+  return pedir<Canal[]>("/monitor/canais", {}, token);
+}
+
 export type Produto = { id: number; nome: string; unidade: string; preco: number; ativo: boolean };
 
 export type StatusPedido = "AGUARDANDO_CONFIRMACAO" | "CONFIRMADO" | "CANCELADO" | "ENTREGUE" | "EXPIRADO";

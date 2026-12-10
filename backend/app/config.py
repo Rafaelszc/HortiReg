@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     geocoder_timeout_segundos: float = 10
     geocoder_ambiguo_km: float = 1.0  # resultados mais distantes que isso entre si = endereço ambíguo
 
+    # Monitor das sessões (DA-DISP-I3-02): detecção em até 2 min e alerta em até 5 min após a queda
+    monitor_intervalo_segundos: float = 30
+    monitor_alerta_segundos: float = 210  # somado ao intervalo e à atualização do painel, fica abaixo de 5 min
+    monitor_reiniciar_segundos: float = 90  # tempo preso em "connecting" antes de reiniciar a instância
+
     # Token do webhook (SCRUM: segurança). Vazio = webhook aberto; defina em qualquer ambiente exposto.
     webhook_token: str = ""
 

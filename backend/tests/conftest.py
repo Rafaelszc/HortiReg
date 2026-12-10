@@ -65,6 +65,13 @@ def banco_limpo(schema):
     estados.limpar_todos()
 
 
+@pytest.fixture(autouse=True)
+def sem_segredos_do_env(monkeypatch):
+    """BUG-09: backend/.env não vaza para os testes; quem testa o token liga explicitamente."""
+    monkeypatch.setattr(settings, "webhook_token", "")
+    monkeypatch.setattr(settings, "telegram_webhook_secret", "")
+
+
 @pytest.fixture
 def client():
     with TestClient(app) as c:

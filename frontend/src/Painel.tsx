@@ -3,6 +3,7 @@ import { Marca } from "./Marca";
 import PedidosAtivos from "./PedidosAtivos";
 import PedidosDoDia from "./PedidosDoDia";
 import Produtos from "./Produtos";
+import Separacao from "./Separacao";
 
 type Props = {
   token: string;
@@ -11,7 +12,7 @@ type Props = {
   onExpirada: () => void;
 };
 
-type Aba = "produtos" | "pedidos";
+type Aba = "produtos" | "pedidos" | "separacao";
 
 export default function Painel({ token, login, onSair, onExpirada }: Props) {
   const [aba, setAba] = useState<Aba>("produtos");
@@ -43,12 +44,13 @@ export default function Painel({ token, login, onSair, onExpirada }: Props) {
           <button type="button" aria-pressed={aba === "pedidos"} onClick={() => setAba("pedidos")}>
             Pedidos do dia
           </button>
+          <button type="button" aria-pressed={aba === "separacao"} onClick={() => setAba("separacao")}>
+            Separação
+          </button>
         </nav>
-        {aba === "produtos" ? (
-          <Produtos token={token} onExpirada={onExpirada} />
-        ) : (
-          <PedidosDoDia token={token} onExpirada={onExpirada} />
-        )}
+        {aba === "produtos" && <Produtos token={token} onExpirada={onExpirada} />}
+        {aba === "pedidos" && <PedidosDoDia token={token} onExpirada={onExpirada} />}
+        {aba === "separacao" && <Separacao token={token} onExpirada={onExpirada} />}
       </main>
     </div>
   );

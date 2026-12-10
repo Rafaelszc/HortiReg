@@ -96,6 +96,12 @@ export function listarPedidosDoDia(token: string) {
   return pedir<PedidoDoDia[]>("/pedidos/dia", {}, token);
 }
 
+export type LinhaSeparacao = { produto: string; unidade: string; total: number };
+
+export function relatorioSeparacao(token: string) {
+  return pedir<LinhaSeparacao[]>("/pedidos/separacao", {}, token);
+}
+
 export function atualizarProduto(token: string, id: number, dados: { preco?: number; ativo?: boolean }) {
   return pedir<Produto>(`/produtos/${id}`, { method: "PATCH", body: JSON.stringify(dados) }, token);
 }

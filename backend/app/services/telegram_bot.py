@@ -2,8 +2,10 @@
 
 import asyncio
 import logging
+from dataclasses import dataclass
 from datetime import UTC, datetime
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -96,6 +98,35 @@ MSG_AUDIO_FALHA = (
 _tarefas_ativas: set[asyncio.Task] = set()
 
 
+@dataclass
+class _StatusPolling:
+    ativo: bool = False
+    ultimo_ok_em: str | None = None
+    conflito_409: bool = False
+    ultimo_erro: str | None = None
+
+
+_polling = _StatusPolling()
+
+
+def obter_status_polling() -> dict:
+    """Retorna o estado atual da tarefa de long polling (uso do monitor RK-06)."""
+    return {
+        "ativo": _polling.ativo,
+        "ultimo_ok_em": _polling.ultimo_ok_em,
+        "conflito_409": _polling.conflito_409,
+        "ultimo_erro": _polling.ultimo_erro,
+    }
+
+
+def limpar_status_polling() -> None:
+    """Zera o estado de polling em memória (uso em testes)."""
+    _polling.ativo = False
+    _polling.ultimo_ok_em = None
+    _polling.conflito_409 = False
+    _polling.ultimo_erro = None
+
+
 async def processar_update(update: dict) -> None:
     """Processa um update recebido pelo webhook ou long polling do Telegram."""
     try:
@@ -113,29 +144,57 @@ async def processar_update(update: dict) -> None:
 
 
 async def rodar_polling() -> None:
-    """Loop de long polling (getUpdates) com despacho concorrente de updates."""
+    """Loop de long polling (getUpdates) com despacho concorrente, backoff e detecção de 401/409."""
     try:
         await telegram.remover_webhook()
     except Exception:
         log.warning("Não foi possível remover webhook anterior antes do polling", exc_info=True)
 
     log.info("Iniciando long polling do Telegram (@%s)", settings.telegram_bot_username)
+    _polling.ativo = True
+    _polling.conflito_409 = False
+    _polling.ultimo_erro = None
     offset: int | None = None
-    while True:
-        try:
-            updates = await telegram.buscar_updates(offset=offset)
-            for update in updates:
-                if "update_id" in update:
-                    offset = update["update_id"] + 1
-                tarefa = asyncio.create_task(processar_update(update))
-                _tarefas_ativas.add(tarefa)
-                tarefa.add_done_callback(_tarefas_ativas.discard)
-        except asyncio.CancelledError:
-            log.info("Long polling do Telegram encerrado")
-            raise
-        except Exception:
-            log.exception("Erro no long polling do Telegram; tentando novamente em 5s")
-            await asyncio.sleep(5)
+    backoff = 5
+    try:
+        while True:
+            try:
+                updates = await telegram.buscar_updates(offset=offset)
+                _polling.ultimo_ok_em = datetime.now(UTC).isoformat()
+                _polling.conflito_409 = False
+                _polling.ultimo_erro = None
+                backoff = 5
+                for update in updates:
+                    if "update_id" in update:
+                        offset = update["update_id"] + 1
+                    tarefa = asyncio.create_task(processar_update(update))
+                    _tarefas_ativas.add(tarefa)
+                    tarefa.add_done_callback(_tarefas_ativas.discard)
+            except asyncio.CancelledError:
+                log.info("Long polling do Telegram encerrado")
+                raise
+            except httpx.HTTPStatusError as exc:
+                codigo = exc.response.status_code
+                if codigo == 409:
+                    _polling.conflito_409 = True
+                    _polling.ultimo_erro = "409 Conflict: outra instância usando o mesmo TELEGRAM_BOT_TOKEN"
+                    log.error("Long polling interrompido: %s", _polling.ultimo_erro)
+                    return
+                if codigo == 401:
+                    _polling.ultimo_erro = "401 Unauthorized: TELEGRAM_BOT_TOKEN inválido ou revogado"
+                    log.error("Long polling interrompido: %s", _polling.ultimo_erro)
+                    return
+                _polling.ultimo_erro = f"HTTP {codigo} em getUpdates"
+                log.warning("Erro %s no long polling; tentando novamente em %ss", codigo, backoff)
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 2, 60)
+            except Exception as exc:
+                _polling.ultimo_erro = type(exc).__name__
+                log.exception("Erro no long polling do Telegram; tentando novamente em %ss", backoff)
+                await asyncio.sleep(backoff)
+                backoff = min(backoff * 2, 60)
+    finally:
+        _polling.ativo = False
 
 
 async def _ao_expirar_sessao(chat_id: int, pedido_id: int | None) -> None:

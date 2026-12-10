@@ -20,7 +20,7 @@ from app.database import Base
 from app.main import app
 from app.models import Admin, Cliente, Produto
 from app.schemas.pedido import EnderecoExtraido, ItemExtraido, PedidoExtraido
-from app.services import estados, llm, security, telegram, whatsapp
+from app.services import alertas, estados, llm, monitor_telegram, security, telegram, telegram_bot, whatsapp
 
 LOGIN = "admin"
 SENHA = "senha-de-teste-123"
@@ -63,6 +63,10 @@ def banco_limpo(schema):
 
     rodar(_limpar)
     estados.limpar_todos()
+    alertas.limpar_estado()
+    llm.limpar_status()
+    telegram_bot.limpar_status_polling()
+    monitor_telegram.limpar_status()
 
 
 @pytest.fixture

@@ -1,11 +1,12 @@
 """Rotas do bot do Telegram: webhook de updates e administração do webhook."""
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from fastapi.responses import JSONResponse
 
 from app.config import settings
 from app.routers.auth import get_current_admin
 from app.schemas.telegram import TelegramBotInfo, WebhookConfigRequest
-from app.services import telegram, telegram_bot
+from app.services import monitor_telegram, telegram, telegram_bot
 from app.services.webhook_auth import exigir_secret_telegram
 
 router = APIRouter(tags=["telegram"])
@@ -59,3 +60,17 @@ async def remover_webhook():
         return await telegram.remover_webhook()
     except RuntimeError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/telegram/health")
+async def saude_telegram():
+    """Endpoint de saúde para monitores externos e load balancers (200 saudável, 503 degradado)."""
+    status = monitor_telegram.obter_status()
+    return JSONResponse(content=status, status_code=200 if status["saudavel"] else 503)
+
+
+@router.post("/telegram/health/verificar", dependencies=[Depends(get_current_admin)])
+async def verificar_saude_agora():
+    """Executa um ciclo de healthcheck do Telegram sob demanda (uso do admin/QA)."""
+    status = await monitor_telegram.verificar_uma_vez()
+    return JSONResponse(content=status, status_code=200 if status["saudavel"] else 503)

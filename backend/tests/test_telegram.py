@@ -1,9 +1,10 @@
 """Testes do bot do Telegram (webhook, fluxo de pedido texto/áudio, callbacks e rotas admin)."""
 
 import itertools
+from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.config import settings
 from app.models import Cliente, Pedido, StatusPedido
@@ -453,3 +454,37 @@ def test_endereco_enviado_na_edicao_vale_para_o_pedido(client, catalogo, telegra
 
     _enviar(client, "1")
     assert _ultimo_pedido().endereco == "Rua Nova, 9"
+
+
+def _envelhecer_pedidos() -> None:
+    async def _atualizar(session):
+        await session.execute(update(Pedido).values(criado_em=func.now() - timedelta(hours=2)))
+        await session.commit()
+
+    rodar(_atualizar)
+
+
+def test_editar_pedido_antigo_recomeca_o_prazo(client, catalogo, telegram_fake, llm_fake):
+    llm_fake["responder"](("tomate", 2, "kg"))
+    _enviar(client, "2 kg de tomate")
+    _enviar(client, "1")
+    _envelhecer_pedidos()
+
+    client.post("/webhook/telegram", json=_update_callback("editar_pedido"))
+    llm_fake["responder"](("tomate", 3, "kg"))
+    _enviar(client, "3 kg de tomate")
+    _enviar(client, "1")
+
+    assert _ultimo_pedido().status == StatusPedido.CONFIRMADO
+
+
+def test_expiracao_avisa_pelo_telegram(client, catalogo, telegram_fake, whatsapp_fake, llm_fake):
+    llm_fake["responder"](("tomate", 2, "kg"))
+    _enviar(client, "2 kg de tomate")
+    _envelhecer_pedidos()
+    _enviar(client, "1")
+
+    textos = [texto for _, texto, _ in telegram_fake["enviadas"]]
+    assert any("expirou porque não foi confirmado" in t for t in textos)
+    assert whatsapp_fake == []
+    assert _ultimo_pedido().status == StatusPedido.EXPIRADO

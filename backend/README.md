@@ -202,10 +202,11 @@ No PowerShell, defina as mesmas variáveis com `$env:NOME = "valor"` antes de `p
 
 ## Atualização de banco existente
 
-Sem Alembic, `create_all` não adiciona colunas. Em um banco criado antes do endereço por pedido, rode uma vez:
+Sem Alembic, `create_all` não adiciona colunas. Em um banco criado antes do endereço por pedido e do reinício do prazo na edição, rode uma vez:
 
 ```sql
 ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS endereco VARCHAR(255);
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS pendente_desde TIMESTAMPTZ;
 UPDATE pedidos p SET endereco = c.endereco FROM clientes c
  WHERE c.id = p.cliente_id AND p.endereco IS NULL AND p.status IN ('CONFIRMADO', 'ENTREGUE');
 ```

@@ -4,7 +4,7 @@ import asyncio
 import logging
 from datetime import UTC, datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -533,7 +533,7 @@ async def _processar_edicao(
 
     pedido.observacao = pedido_extraido.observacao
     pedido.itens = await catalogo.montar_itens(session, pedido_extraido.itens)
-    pedido.status = StatusPedido.AGUARDANDO_CONFIRMACAO
+    _reabrir(pedido)
     await session.commit()
     if novo:
         await endereco.aplicar(session, cliente, novo)
@@ -627,6 +627,13 @@ async def _gerenciar_confirmado(
     )
 
 
+def _reabrir(pedido: Pedido) -> None:
+    """Pedido editado volta a aguardar confirmação; se era confirmado, o prazo de expiração recomeça."""
+    if pedido.status == StatusPedido.CONFIRMADO:
+        pedido.pendente_desde = func.now()
+    pedido.status = StatusPedido.AGUARDANDO_CONFIRMACAO
+
+
 async def _endereco_informado(
     session: AsyncSession, cliente: Cliente, extraido: PedidoExtraido, texto: str, midia: dict | None
 ) -> EnderecoExtraido | None:
@@ -665,7 +672,7 @@ async def _receber_endereco(
 
     # Pedido confirmado em edição: o novo endereço só vale para ele depois de confirmar de novo
     if completo and pedido.status == StatusPedido.CONFIRMADO:
-        pedido.status = StatusPedido.AGUARDANDO_CONFIRMACAO
+        _reabrir(pedido)
         await session.commit()
     editando = pedido.status == StatusPedido.CONFIRMADO
     estados.definir(

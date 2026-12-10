@@ -69,7 +69,12 @@ class Pedido(Base):
         Enum(StatusPedido), default=StatusPedido.AGUARDANDO_CONFIRMACAO
     )
     observacao: Mapped[str | None] = mapped_column(String(500))
+    # Cópia do endereço do cliente no momento da confirmação: trocar o endereço depois não muda o pedido
+    endereco: Mapped[str | None] = mapped_column(String(255))
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    # Preenchido quando um pedido confirmado volta a ficar pendente: o prazo de expiração recomeça daqui
+    pendente_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     cliente: Mapped[Cliente] = relationship(back_populates="pedidos")
     itens: Mapped[list["ItemPedido"]] = relationship(

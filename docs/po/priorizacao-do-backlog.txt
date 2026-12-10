@@ -3,7 +3,7 @@
 ================================================================================
 Projeto: HortiReg (SGV-WA) – Vendas e logística de hortifrúti via WhatsApp
 Repositório: https://github.com/Rafaelszc/HortiReg
-Equipe: Julio (PO e DevOps), Nidlan (SM), Rafael (QA) | Data: 12/11/2026 (Versão 1.2)
+Equipe R3: Rafael (PO e DevOps), Julio (SM), Nidlan (QA) | Data: 10/12/2026 (Versão 1.3, repriorizado após a Review da S4)
 Total de Histórias: 22 User Stories | Total de Pontos: 108 Story Points
 
 --------------------------------------------------------------------------------
@@ -35,24 +35,42 @@ Total de Histórias: 22 User Stories | Total de Pontos: 108 Story Points
 | 10    | US-10 | Confirmação Automática de Pedido (Human-in-the-loop) | Expiração de pedido não confirmado             | R2  | 3 -> 2 | Média | 3  | Rafael        | (Antecipada e entregue no CI)       |
 | 11    | US-11 | Confirmação Automática de Pedido (Human-in-the-loop) | Endereço de entrega do cliente                 | R2  | 3      | Alta  | 5  | Júlio         |
 | 12    | US-12 | Relatório Consolidado Diário de Separação            | Pedidos confirmados do dia no painel           | R2  | 3      | Alta  | 5  | Rafael        |
-| 13    | US-13 | Relatório Consolidado Diário de Separação            | Relatório consolidado de separação             | R3  | 4      | Alta  | 8  | Júlio         |
-| 14    | US-14 | Relatório Consolidado Diário de Separação            | Exportar ou enviar o relatório                 | R3  | 5      | Baixa | 3  | Júlio         |
-| 15    | US-15 | Confirmação Automática de Pedido (Human-in-the-loop) | Notificações de status ao cliente              | R3  | 4      | Média | 5  | Rafael        |
-| 16    | US-16 | Módulo de Otimização de Rotas de Entrega             | Selecionar pedidos do turno de entrega         | R3  | 4      | Alta  | 5  | Nidlan        |
-| 17    | US-17 | Módulo de Otimização de Rotas de Entrega             | Geocodificação e validação de endereços        | R3  | 5      | Alta  | 5  | Rafael        |
-| 18    | US-18 | Gestão Dinâmica de Catálogo (Modo Admin)             | Catálogo por WhatsApp (texto e áudio)          | R3  | 5      | Média | 8  | Júlio         |
+| 13 | US-13 | Relatório Consolidado Diário de Separação | Relatório consolidado de separação | R3 | 4 -> 5 | Média | 5 | Júlio | (Em desenvolvimento na S4; topo da S5 se não entrar) |
+| 14 | US-14 | Relatório Consolidado Diário de Separação | Exportar ou enviar o relatório | R4 | 6 | Baixa | 3 | Júlio | (Depende da US-13) |
+| 15 | US-15 | Confirmação Automática de Pedido (Human-in-the-loop) | Notificações de status ao cliente | R3 | 5 | Alta | 5 | Rafael | (1º item novo da S5) |
+| 16 | US-16 | Módulo de Otimização de Rotas de Entrega | Selecionar pedidos do turno de entrega | R3 | 4 | Alta | 2 | Nidlan | (Não iniciada; decisão pendente na equipe. Desbloqueada pela US-17) |
+| 17 | US-17 | Módulo de Otimização de Rotas de Entrega | Geocodificação e validação de endereços | R3 | 5 -> 4 | Média | 3 | Rafael | (Aceita pelo PO na S4; PR #58) |
+| 18 | US-18 | Gestão Dinâmica de Catálogo (Modo Admin) | Catálogo por Telegram (texto e áudio) | R3 | 5 | Média | 8 | Júlio |
 | 19    | US-19 | Módulo de Otimização de Rotas de Entrega             | Rota otimizada do turno (TSP)                  | R4  | 6      | Alta  | 8  | Nidlan        |
 | 20    | US-20 | Módulo de Otimização de Rotas de Entrega             | Link da rota no Google Maps                    | R4  | 6      | Alta  | 3  | Nidlan        |
-| 21    | US-21 | Confirmação Automática de Pedido (Human-in-the-loop) | Registrar entrega concluída                    | R4  | 7      | Média | 3  | Rafael        |
-| 22    | US-22 | Relatório Consolidado Diário de Separação            | Histórico de pedidos                           | R4  | 7      | Baixa | 3  | Júlio         |
+| 21 | US-21 | Confirmação Automática de Pedido (Human-in-the-loop) | Registrar entrega concluída | R4 | 6 | Média | 3 | Rafael |
+| 22 | US-22 | Relatório Consolidado Diário de Separação | Histórico de pedidos | R4 | 6 | Baixa | 3 | Júlio |
 
 --------------------------------------------------------------------------------
 3. DISTRIBUIÇÃO POR RELEASES E SPRINTS
 --------------------------------------------------------------------------------
 - Release 1 (Sprints 0 e 1): US-01 a US-05 (21 Story Points) - Fundação, catálogo e primeiro pedido por texto.
 - Release 2 (Sprints 2 e 3): US-06 a US-12 (36 Story Points) - Áudio, ambiguidade, confirmação, expiração, endereço e pedidos do dia.
-- Release 3 (Sprints 4 e 5): US-13 a US-18 (34 Story Points) - Separação, notificações, seleção de turno, geocodificação e catálogo via WPP.
-- Release 4 (Sprints 6 e 7): US-19 a US-22 (17 Story Points) - Rota otimizada TSP, link Maps, registro de entrega e demo day.
+- Release 3 (Sprints 4 e 5): US-13, US-15 a US-18 (23 SP) - Separação, notificações, seleção de turno, geocodificação e catálogo via Telegram.
+- Release 4 (Sprint 6, conforme o Jira): US-14, US-19 a US-22 (20 SP) - Exportação, rota TSP, link Maps, entrega, histórico e demo day.
+
+---
+3.1 REPRIORIZAÇÃO APÓS A REVIEW DA SPRINT 4 (PO, 10/12/2026)
+---
+Velocity: 21 → 16 → 10 → 0 SP mesclados na S4 (12 SP em revisão). A S5 deve comprometer no máximo 15 SP, contando o que volta.
+
+Ordem da Sprint 5 (rank no Jira):
+1. Itens do Júlio que não entrarem até o fim da S4: US-13 (5 SP) e SCRUM-54 (5 SP). Trabalho começado vem antes de trabalho novo.
+2. US-15 Notificações de status (SCRUM-39, 5 SP). Prioridade subiu para Alta: único item da R3 visível ao cliente final e base da US-21.
+3. BUG-06 Reserva da fila pode duplicar pedido (SCRUM-76, 3 SP). Subiu de Baixa para Média: afeta Q-07 (0 duplicados), e o Telegram aumentou o volume de mensagens.
+4. US-18 Catálogo por Telegram (SCRUM-42, 8 SP). Depende do BUG-07 corrigido (#55).
+5. SCRUM-48 / SCRUM-59 (pico antes da feira, RK-04): ficam no fim; só entram se sobrar capacidade.
+
+Decisões pendentes (itens do Nidlan; não alterados no Jira):
+- US-16 (SCRUM-40) e RK-06 (SCRUM-61) não iniciados ou sem PR. A US-16 está desbloqueada pela US-17 (`endereco_status`).
+- Proposta para a Planning da S5: unificar SCRUM-54 e SCRUM-61 (mesmo risco RK-06) e decidir quem leva a US-16, que é pré-requisito da US-19 e da US-20 (R4).
+
+Itens refinados pelo PO em 10/12 (cabeçalho alinhado ao Jira, Gherkin revisado, DoR marcada): US-13, US-14, US-15, US-17, US-18, US-19, US-20, US-21, US-22.
 
 --------------------------------------------------------------------------------
 4. OS 9 DRIVERS ARQUITETURAIS

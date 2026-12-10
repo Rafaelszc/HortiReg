@@ -1,0 +1,77 @@
+===
+                    MÉTRICAS - SPRINT 4 (R3) - HORTIREG (SGV-WA)
+===
+Projeto: HortiReg (SGV-WA) – pedidos de hortifrúti via WhatsApp e Telegram
+Registro: Rafael (PO e DevOps da R3), a partir do GitHub e do Jira
+Período: 01/12/2026 a 10/12/2026 (calendário; no Jira a sprint termina em 16/12)
+Data da medição: 10/12/2026 (antes da Review). Atualizar quando os PRs em revisão entrarem.
+
+Fonte:
+- GitHub: `gh pr list --state all --json number,mergedAt,createdAt` e `gh run list --created ">=2026-12-01"`.
+- Jira: sprint "Sprint 4 (R3)", SP no campo Story Points.
+- Regra de "concluído": PR mesclado na develop + aceite do PO na issue (DoD de sprint, item 2).
+
+---
+1. ESCOPO E VELOCITY
+---
+Planejado: 29 SP em 8 itens (Nidlan 12, Julio 10, Rafael 7).
+
+| Chave    | Item                                   | SP | Resp.  | Situação em 10/12           | PR   |
+|----------|----------------------------------------|----|--------|-----------------------------|------|
+| SCRUM-83 | BUG-07 webhook do Telegram sem secret  | 5  | Rafael*| In Review (CI verde local)  | #55  |
+| SCRUM-84 | BUG-08 .pyc versionados                | 1  | Rafael | In Review                   | #54  |
+| SCRUM-85 | BUG-09 suíte falha com WEBHOOK_TOKEN   | 3  | Rafael | In Review                   | #53  |
+| SCRUM-41 | US-17 geocodificação de endereços      | 3  | Rafael | In Review (depende do #52)  | #58  |
+| SCRUM-37 | US-13 relatório de separação           | 5  | Julio  | Em desenvolvimento          | —    |
+| SCRUM-54 | DA-DISP-I3-02 queda da sessão Telegram | 5  | Julio  | Em desenvolvimento          | —    |
+| SCRUM-40 | US-16 seleção do turno                 | 2  | Nidlan | Ready, não iniciado         | —    |
+| SCRUM-61 | RK-06 queda da sessão percebida tarde  | 5  | Nidlan | In Progress, sem PR         | —    |
+* BUG-07 passou do Nidlan para o Rafael em 10/12 (mudança de escopo aprovada pelo PO).
+
+- Concluído (mesclado e aceito) em 10/12: 0 SP.
+- Em revisão (PR aberto, CI local verde): 12 SP (41% do planejado).
+- Não iniciado ou sem PR: 17 SP.
+- Velocity histórica: S1 21 · S2 16 · S3 10 · S4 0 (parcial; 12 se os 4 PRs entrarem até a Review).
+- Média S1–S3: 15,7 SP. Comprometido na S4: 29 SP, 1,8 vez a média e 2,9 vezes a S3.
+
+Previsibilidade (Q-15, meta ≤ 20% de variação):
+- Com o que está mesclado hoje: 100% de variação (0 de 29).
+- No melhor caso (4 PRs mesclados): 59% (12 de 29). Não atinge.
+
+Fora da contagem (trabalho de DevOps sem SP): #56 (CI estável), #57 (Dependabot), #59 (back-merge main → develop).
+Também fora da contagem: o #52 (SCRUM-35, US-11 no Telegram) do Julio, que é da R2.
+
+---
+2. BURNDOWN
+---
+Arquivo: Burndown.png (gerado com matplotlib a partir das datas de merge do GitHub).
+- Linha ideal: 29 → 0 entre 01/12 e 10/12.
+- Linha real (mesclado e aceito): 29 SP do início ao fim. Nenhum PR da sprint mesclado até 10/12.
+- Linha pontilhada: 17 SP em 10/12, descontando os 12 SP com PR aberto.
+- Leitura: o trabalho ficou parado de 01/12 a 09/12. O primeiro PR da sprint foi aberto em 10/12 (último dia). É o mesmo padrão de "PRs acumulados no fim" da S2 e da S3, agora sem nenhum PR antes do prazo de 05/12.
+
+---
+3. PIPELINE (GitHub Actions, 01/12 a 10/12)
+---
+- Runs do workflow CI: 26 (6 sucesso, 14 falha, 6 em andamento/cancelados na medição).
+- Sem os PRs do Dependabot: 20 runs, com 4 sucessos e 10 falhas.
+- Causa única das falhas: job "Painel (Cypress + Cucumber)". O runner subiu para o Chrome 158 e o Cypress 16.2.1 quebra ao abrir o segundo spec com `Error: * is not a valid URL`. Corrigido no PR #56 (Cypress no Electron), com push e PR verdes e mais um rerun verde.
+- develop: sem push na sprint (último merge em 26/11).
+- Dependabot: 15 PRs fechados (#35–#51). A configuração mudou para mensal e agrupada (#57).
+
+---
+4. QUALIDADE (resumo; detalhes em docs/releases/release-3/relatorio-qualidade.md)
+---
+- Testes da API: 137 (develop) → 142 (PR #55) → 156 (PR #58, que inclui o #52).
+- Cobertura: 85,80% (develop) → 86% (#55) → 87% (#58).
+- Bugs Altos abertos (Q-02): 1 (BUG-07) até o merge do #55; depois, 0.
+- Bugs abertos: BUG-06 (Baixa, SCRUM-76), além de BUG-07 a 09 até os merges.
+
+---
+5. ANÁLISE E AÇÕES
+---
+1) A capacidade foi superestimada. A Sprint 5 deve comprometer no máximo a média de 15 SP, incluindo os itens que voltam.
+2) Abrir PR até a metade da sprint de novo não aconteceu (ação da S3). Proposta: na daily do meio da sprint, quem não tiver PR aberto diz o que bloqueia.
+3) SCRUM-54 e SCRUM-61 tratam o mesmo risco (RK-06) e somam 10 SP com responsáveis diferentes. Unificar na Planning da S5.
+4) CI quebrado por fator externo (atualização do Chrome no runner) passou uma semana sem ser notado. O DevOps acompanha o resultado do CI dos PRs abertos a cada daily.
+===

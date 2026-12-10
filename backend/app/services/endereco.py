@@ -91,6 +91,11 @@ async def aplicar(session: AsyncSession, cliente: Cliente, novo: EnderecoExtraid
     await session.commit()
 
 
+async def incompleto(session: AsyncSession, cliente: Cliente) -> bool:
+    """Sem endereço salvo, ou com uma troca pela metade: o pedido não pode ser confirmado."""
+    return not cliente.endereco or await session.get(RascunhoEndereco, cliente.id) is not None
+
+
 async def descartar_troca(session: AsyncSession, cliente: Cliente) -> None:
     """Abandona uma troca incompleta de quem já tem endereço salvo."""
     if cliente.endereco and (rascunho := await session.get(RascunhoEndereco, cliente.id)):

@@ -279,3 +279,25 @@ def test_erros_nao_repetem_dados_do_cliente():
     with pytest.raises(ValidationError) as erro:
         PedidoExtraido.model_validate_json('{"endereco": {"rua": ["Rua das Flores"]}}')
     assert "Rua das Flores" not in str(erro.value)
+
+
+def test_novo_endereco_depois_de_confirmar_mantem_o_do_pedido(client, token, catalogo, whatsapp_fake, llm_fake):
+    def enviar(texto: str, ident: str) -> None:
+        client.post(
+            "/webhook/whatsapp",
+            json={
+                "event": "messages.upsert",
+                "data": {
+                    "key": {"id": ident, "remoteJid": "5583999990000@s.whatsapp.net", "fromMe": False},
+                    "message": {"conversation": texto},
+                },
+            },
+        )
+
+    llm_fake["responder"](("tomate", 2, "kg"), endereco={"rua": "Rua das Flores", "numero": "120"})
+    enviar("2 kg de tomate, Rua das Flores 120", "a")
+    enviar("1", "b")
+    llm_fake["responder"](endereco={"rua": "Rua Nova", "numero": "9"})
+    enviar("Rua Nova 9", "c")
+
+    assert client.get("/pedidos/dia", headers=token).json()[0]["endereco"] == "Rua das Flores, 120"

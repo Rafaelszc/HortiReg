@@ -12,6 +12,16 @@ from tests.conftest import rodar
 
 _update_ids = itertools.count(1000)
 CHAT_ID = 123456789
+SECRET = "segredo-tg"
+CABECALHO = "X-Telegram-Bot-Api-Secret-Token"
+
+
+@pytest.fixture(autouse=True)
+def secret_telegram(request, monkeypatch):
+    """BUG-07: o webhook exige o secret; os testes de fluxo enviam o cabeçalho certo."""
+    monkeypatch.setattr(settings, "telegram_webhook_secret", SECRET)
+    if "client" in request.fixturenames:
+        request.getfixturevalue("client").headers[CABECALHO] = SECRET
 
 
 def _update_texto(texto: str, chat_id: int = CHAT_ID, update_id: int | None = None, chat_type: str = "private") -> dict:
@@ -64,27 +74,55 @@ def _total_pedidos() -> int:
 
 
 def test_webhook_secret_exigido(client, catalogo, telegram_fake, llm_fake, monkeypatch):
-    monkeypatch.setattr(settings, "telegram_webhook_secret", "segredo-tg")
     llm_fake["responder"](("tomate", 2, "kg"))
 
-    r_sem = client.post("/webhook/telegram", json=_update_texto("quero 2 kg de tomate"))
+    r_sem = client.post("/webhook/telegram", json=_update_texto("quero 2 kg de tomate"), headers={CABECALHO: ""})
     assert r_sem.status_code == 401
     assert _total_pedidos() == 0
 
     r_errado = client.post(
         "/webhook/telegram",
         json=_update_texto("quero 2 kg de tomate"),
-        headers={"X-Telegram-Bot-Api-Secret-Token": "errado"},
+        headers={CABECALHO: "errado"},
     )
     assert r_errado.status_code == 401
 
     r_ok = client.post(
         "/webhook/telegram",
         json=_update_texto("quero 2 kg de tomate"),
-        headers={"X-Telegram-Bot-Api-Secret-Token": "segredo-tg"},
+        headers={CABECALHO: SECRET},
     )
     assert r_ok.status_code == 200
     assert _total_pedidos() == 1
+
+
+def test_webhook_sem_secret_configurado_recusa_update_forjado(client, catalogo, telegram_fake, llm_fake, monkeypatch):
+    """BUG-07: sem secret a rota não aceita nada, nem com cabeçalho inventado."""
+    monkeypatch.setattr(settings, "telegram_webhook_secret", "")
+    llm_fake["responder"](("tomate", 2, "kg"))
+
+    for headers in ({CABECALHO: ""}, {CABECALHO: "qualquer"}):
+        update = _update_texto("quero 2 kg de tomate", chat_id=999000111)
+        r = client.post("/webhook/telegram", json=update, headers=headers)
+        assert r.status_code == 503
+    assert _total_pedidos() == 0
+    assert telegram_fake["enviadas"] == []
+
+
+def test_webhook_url_sem_secret_impede_a_inicializacao(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    monkeypatch.setattr(settings, "telegram_webhook_url", "https://exemplo.com/webhook/telegram")
+    monkeypatch.setattr(settings, "telegram_webhook_secret", "")
+    with pytest.raises(RuntimeError, match="TELEGRAM_WEBHOOK_SECRET"), TestClient(app):
+        pass
+
+
+def test_service_configurar_webhook_exige_secret():
+    with pytest.raises(RuntimeError, match="TELEGRAM_WEBHOOK_SECRET"):
+        rodar(lambda _s: telegram.configurar_webhook("https://exemplo.com/webhook/telegram", ""))
 
 
 def test_webhook_ignora_update_sem_mensagem_e_grupo(client, telegram_fake, llm_fake):
@@ -266,6 +304,11 @@ def test_rotas_admin_telegram(client, token, monkeypatch):
 
     r_set = client.post("/telegram/webhook", json={"url": "https://exemplo.com/webhook/telegram"}, headers=token)
     assert r_set.status_code == 200
+
+    # Sem secret não registra o webhook (BUG-07)
+    monkeypatch.setattr(settings, "telegram_webhook_secret", "")
+    r_sem_secret = client.post("/telegram/webhook", json={"url": "https://exemplo.com/webhook/telegram"}, headers=token)
+    assert r_sem_secret.status_code == 400
     assert client.get("/telegram/webhook", headers=token).status_code == 200
     assert client.delete("/telegram/webhook", headers=token).status_code == 200
 

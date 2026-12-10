@@ -19,6 +19,8 @@ logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.telegram_webhook_url and not settings.telegram_webhook_secret:
+        raise RuntimeError("TELEGRAM_WEBHOOK_URL definido sem TELEGRAM_WEBHOOK_SECRET (BUG-07)")
     # Cria as tabelas se não existirem. (Mais tarde: trocar por migrações com Alembic.)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

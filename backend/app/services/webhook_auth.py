@@ -23,10 +23,10 @@ async def exigir_token(
 async def exigir_secret_telegram(
     x_telegram_bot_api_secret_token: str | None = Header(default=None),
 ) -> None:
-    """Sem TELEGRAM_WEBHOOK_SECRET o webhook fica aberto (dev); com ele, valida o cabeçalho do Telegram."""
+    """Valida o cabeçalho do Telegram. Sem TELEGRAM_WEBHOOK_SECRET a rota fica fechada (BUG-07): use polling no dev."""
     esperado = settings.telegram_webhook_secret
     if not esperado:
-        return
+        raise HTTPException(status_code=503, detail="Webhook do Telegram desativado: defina TELEGRAM_WEBHOOK_SECRET")
     recebido = x_telegram_bot_api_secret_token or ""
     if not hmac.compare_digest(recebido.encode(), esperado.encode()):
         raise HTTPException(status_code=401, detail="Secret do webhook do Telegram inválido")

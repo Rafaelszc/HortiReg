@@ -1,12 +1,17 @@
-from fastapi import APIRouter, Depends
+import logging
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.config import settings
 from app.database import get_session
 from app.models import Pedido, StatusPedido
 from app.routers.auth import get_current_admin
-from app.services import geocodificacao, pedidos_dia, separacao
+from app.services import exportacao, geocodificacao, pedidos_dia, separacao, whatsapp
+
+log = logging.getLogger("sgv.pedidos")
 
 # Pedidos e dados de clientes só para o administrador autenticado (US-02).
 router = APIRouter(prefix="/pedidos", tags=["pedidos"], dependencies=[Depends(get_current_admin)])
@@ -57,3 +62,39 @@ async def pedidos_do_dia(session: AsyncSession = Depends(get_session)):
 async def relatorio_separacao(session: AsyncSession = Depends(get_session)):
     """Total de cada produto nos pedidos CONFIRMADOS de hoje (lista de separação, US-13)."""
     return await separacao.consolidar_hoje(session)
+
+
+@router.get("/separacao/pdf")
+async def exportar_pdf(session: AsyncSession = Depends(get_session)):
+    """O relatório do dia em PDF (US-14)."""
+    linhas = await separacao.consolidar_hoje(session)
+    try:
+        conteudo = exportacao.pdf(linhas)
+    except Exception:
+        log.exception("Falha ao gerar o PDF do relatório de separação")
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR, "Não consegui gerar o PDF. Tente de novo."
+        ) from None
+    nome = f"separacao-{exportacao.hoje():%Y-%m-%d}.pdf"
+    anexo = f'attachment; filename="{nome}"'
+    return Response(conteudo, media_type="application/pdf", headers={"Content-Disposition": anexo})
+
+
+@router.post("/separacao/whatsapp")
+async def enviar_por_whatsapp(session: AsyncSession = Depends(get_session)):
+    """Envia o relatório do dia ao WhatsApp dos números de administrador, ADMIN_NUMBERS (US-14)."""
+    if not settings.admin_list:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Nenhum número de administrador configurado (ADMIN_NUMBERS)."
+        )
+    texto = exportacao.mensagem(await separacao.consolidar_hoje(session))
+    try:
+        for numero in settings.admin_list:
+            await whatsapp.enviar_texto(numero, texto)
+    except Exception as erro:
+        log.warning("Falha ao enviar o relatório de separação: %s", type(erro).__name__)
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Não consegui enviar pelo WhatsApp. Confira a conexão e tente de novo.",
+        ) from None
+    return {"enviados": len(settings.admin_list)}

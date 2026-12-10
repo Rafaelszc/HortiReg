@@ -1079,3 +1079,10 @@ details[open] .pedido-seta {
     padding: 14px 16px;
   }
 }
+
+.exportacao {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}

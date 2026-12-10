@@ -23,3 +23,15 @@ Then("vejo as linhas de separação {string} e {string}", (primeira: string, seg
       .then((tds) => expect([...tds].map((td) => td.textContent).join(" ")).to.eq(esperado));
   });
 });
+
+Given("que o envio por WhatsApp falha com {string}", (detail: string) => {
+  cy.intercept("POST", "/pedidos/separacao/whatsapp", { statusCode: 502, body: { detail } });
+});
+
+When("envio o relatório no meu WhatsApp", () => {
+  cy.contains("button", "Enviar no meu WhatsApp").click();
+});
+
+Then("vejo o erro de exportação {string}", (mensagem: string) => {
+  cy.get("[data-cy=erro-exportacao]").should("have.text", mensagem);
+});

@@ -11,7 +11,7 @@ from app.config import settings
 from app.database import SessionLocal
 from app.models import Cliente, ItemPedido, Pedido, RascunhoEndereco, StatusPedido
 from app.schemas.pedido import EnderecoExtraido, PedidoExtraido
-from app.services import audio, catalogo, endereco, expiracao, fila, geocodificacao, llm, whatsapp
+from app.services import audio, catalogo, endereco, expiracao, fila, geocodificacao, llm, mensagens_erro, whatsapp
 from app.services.webhook_auth import exigir_token
 
 router = APIRouter(prefix="/webhook", tags=["webhook"])
@@ -77,6 +77,7 @@ async def receber(payload: dict, background: BackgroundTasks):
 
 async def processar_mensagem(data: dict) -> None:
     """Interpreta uma mensagem já gravada. Falha da IA levanta FalhaTransitoria para a fila tentar de novo."""
+    telefone = ""
     try:
         key = data.get("key", {})
         telefone = key.get("remoteJid", "").split("@")[0]
@@ -118,6 +119,8 @@ async def processar_mensagem(data: dict) -> None:
             else:
                 if pendente:
                     await _tratar_resposta(session, cliente, pendente, None)
+                elif mensagens_erro.TIPOS_NAO_SUPORTADOS_WHATSAPP & msg.keys():
+                    await whatsapp.enviar_texto(telefone, mensagens_erro.MSG_TIPO_NAO_SUPORTADO)
                 return
 
             novo = endereco.limpar(extraido.endereco, None if eh_audio else texto)
@@ -159,6 +162,15 @@ async def processar_mensagem(data: dict) -> None:
         raise
     except Exception:
         log.exception("Erro ao processar mensagem do WhatsApp")
+        await _avisar_erro(telefone)
+
+
+async def _avisar_erro(telefone: str) -> None:
+    """Erro inesperado nunca vira silêncio (RK-09)."""
+    try:
+        await whatsapp.enviar_texto(telefone, mensagens_erro.MSG_ERRO_INESPERADO)
+    except Exception:
+        log.exception("Não consegui avisar o cliente do erro")
 
 
 async def _extrair_do_texto(key: dict, texto: str, msg_falha: str) -> PedidoExtraido:

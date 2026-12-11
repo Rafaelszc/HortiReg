@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     geocoder_timeout_segundos: float = 10
     geocoder_ambiguo_km: float = 1.0  # resultados mais distantes que isso entre si = endereço ambíguo
 
+    # Resposta ao cliente que falha ao sair (RK-09): total de tentativas e espera (cresce a cada uma)
+    envio_tentativas: int = 3
+    envio_espera_segundos: float = 1
+
     # Token do webhook (SCRUM: segurança). Vazio = webhook aberto; defina em qualquer ambiente exposto.
     webhook_token: str = ""
 

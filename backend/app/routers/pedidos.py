@@ -1,6 +1,7 @@
 import logging
+from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -9,7 +10,7 @@ from app.config import settings
 from app.database import get_session
 from app.models import Pedido, StatusPedido
 from app.routers.auth import get_current_admin
-from app.services import exportacao, geocodificacao, pedidos_dia, separacao, whatsapp
+from app.services import exportacao, geocodificacao, historico, pedidos_dia, separacao, whatsapp
 
 log = logging.getLogger("sgv.pedidos")
 
@@ -56,6 +57,19 @@ async def pedidos_do_dia(session: AsyncSession = Depends(get_session)):
     pedidos = list(result)
     status = await geocodificacao.status_de(session, [p.endereco for p in pedidos])
     return [pedidos_dia.resumo(p) | {"endereco_status": status[p.endereco]} for p in pedidos]
+
+
+@router.get("/historico")
+async def historico_de_pedidos(
+    de: date | None = None,
+    ate: date | None = None,
+    cliente: str | None = Query(None, max_length=120),
+    status: StatusPedido | None = None,
+    session: AsyncSession = Depends(get_session),
+):
+    """Histórico filtrado por data, cliente (nome ou telefone) e status (US-22)."""
+    pedidos = await historico.buscar(session, de, ate, cliente, status)
+    return [pedidos_dia.resumo(p) for p in pedidos]
 
 
 @router.get("/separacao")

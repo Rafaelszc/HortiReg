@@ -1080,6 +1080,28 @@ details[open] .pedido-seta {
   }
 }
 
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.campo select {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+
+.campo select option {
+  color: #000;
+}
+
 .exportacao {
   display: flex;
   flex-wrap: wrap;

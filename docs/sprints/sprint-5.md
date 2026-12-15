@@ -39,7 +39,7 @@ Pauta e checklist de QA da Planning preparados em 15/12/2026 a partir do backlog
 | 7 | SCRUM-62 | [RISCO] RK-07 – Parte dos itens omitida no resumo (usabilidade) | Risco | Pronto para a sprint | CT-50 (resumo completo com contagem de itens / Q-11) |
 | 8 | SCRUM-60 | [RISCO] RK-05 – Deploy com indisponibilidade / rollback | Risco | Pronto para a sprint (deploy pendente) | CT-52 (deploy real / rollback ≤ 60 s e ≤ 2 min) |
 | 9 | SCRUM-76 | [BUG-06] Reserva de 120 s da fila pode duplicar pedido | Bug (Média) | Pronto para a sprint | CT-73 (teste de concorrência na fila de retentativa) |
-| 10 | SCRUM-42 | ~~[US-18] Catálogo por Telegram (texto e áudio)~~ | Story | **Concluído no Jira** | CT-38, CT-39 (passando no CI; anexar link do run do GitHub Actions) |
+| 10 | SCRUM-42 | ~~[US-18] Catálogo por Telegram (texto e áudio)~~ | Story | **Concluído no Jira** | CT-38, CT-39 — Passou (CI): PR #68 (`8bac34a`), [run 49452273440](https://github.com/Rafaelszc/HortiReg/actions/runs/49452273440) |
 
 ### Alertas de QA para a Planning 5
 - **Capacidade (risco de supercomprometimento):** há 9 tickets abertos em uma sprint curta de 7 dias. Recomenda-se priorizar o fechamento de **SCRUM-61** (já em branch `feat/healthcheck`), **SCRUM-37** (US-13), **SCRUM-39** (US-15), **SCRUM-40** (US-16) e **SCRUM-76** (BUG-06) até 18/12, tratando os riscos de carga/usabilidade conforme a capacidade real.

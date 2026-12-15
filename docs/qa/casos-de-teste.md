@@ -65,7 +65,7 @@ Sem `.feature` (Gherkin) no PR: os casos abaixo são verificados por testes unit
 | CT-28, CT-29 | US-13 / SCRUM-37 | `relatorio_separacao.feature`: total por produto do dia e mesmo produto em unidades diferentes | Pendente (Sprint 5) | Em desenvolvimento; conferir Gherkin na Planning S5 |
 | CT-32, CT-33 | US-15 / SCRUM-39 | `notificacao_status.feature`: notificação de saída para entrega e sessão indisponível (fila/retentativa) | Pendente (Sprint 5) | Planejado na Sprint 5 |
 | CT-34, CT-35 | US-16 / SCRUM-40 | `turno_selecao_pedidos.feature`: seleção de pedidos para o turno e bloqueio de pedido sem endereço validado | Pendente (Sprint 5) | Desbloqueada pela US-17 (`endereco_status`) |
-| CT-38, CT-39 | US-18 / SCRUM-42 | `catalogo_whatsapp.feature` / Telegram: alteração de preço por mensagem e comando ambíguo/inexistente | Passou (CI) | Ticket concluído no Jira (S5); incluir link do run verde do GitHub Actions como evidência final |
+| CT-38, CT-39 | US-18 / SCRUM-42 | `catalogo_whatsapp.feature` / Telegram: alteração de preço por mensagem e comando ambíguo/inexistente | Passou (CI) | PR #68 (`8bac34a`); [run 49452273440](https://github.com/Rafaelszc/HortiReg/actions/runs/49452273440) |
 | CT-73 | BUG-06 / SCRUM-76 | Concorrência na fila de retentativa: reserva de 120 s não gera pedido duplicado | Pendente (Sprint 5) | BUG-06 repriorizado para Média na Sprint 5 |
 
 ## Release 4 (planejados)

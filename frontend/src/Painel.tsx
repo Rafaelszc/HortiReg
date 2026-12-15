@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AlertaCanais from "./AlertaCanais";
 import Historico from "./Historico";
 import { Marca } from "./Marca";
 import PedidosAtivos from "./PedidosAtivos";
@@ -37,6 +38,7 @@ export default function Painel({ token, login, onSair, onExpirada }: Props) {
         </div>
       </header>
       <main className="conteudo">
+        <AlertaCanais token={token} onExpirada={onExpirada} />
         <PedidosAtivos token={token} onExpirada={onExpirada} />
         <nav className="segmentado" aria-label="Seções do painel">
           <button type="button" aria-pressed={aba === "produtos"} onClick={() => setAba("produtos")}>

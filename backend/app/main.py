@@ -8,8 +8,9 @@ from sqlalchemy import text
 from app import models  # noqa: F401  (registra as tabelas no metadata)
 from app.config import settings
 from app.database import Base, engine
-from app.routers import auth, pedidos, produtos, telegram, webhook
+from app.routers import auth, monitor, pedidos, produtos, telegram, webhook
 from app.services import estados, expiracao, fila, telegram_bot
+from app.services import monitor as monitor_sessoes
 
 logging.basicConfig(level=logging.INFO)
 # Evita spam de getUpdates nos logs e impede exposição do token do bot na URL do Telegram.
@@ -29,6 +30,7 @@ async def lifespan(app: FastAPI):
     tarefas = [
         asyncio.create_task(expiracao.rodar_periodicamente()),
         asyncio.create_task(fila.rodar_periodicamente(webhook.processar_mensagem)),
+        asyncio.create_task(monitor_sessoes.rodar_periodicamente()),
     ]
     if settings.telegram_polling and settings.telegram_bot_token and not settings.telegram_webhook_url:
         tarefas.append(asyncio.create_task(telegram_bot.rodar_polling()))
@@ -45,6 +47,7 @@ app.include_router(webhook.router)
 app.include_router(telegram.router)
 app.include_router(pedidos.router)
 app.include_router(produtos.router)
+app.include_router(monitor.router)
 
 
 @app.get("/health", tags=["infra"])

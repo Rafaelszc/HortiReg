@@ -113,7 +113,7 @@ O webhook já está configurado globalmente no `docker-compose.yml` (`WEBHOOK_GL
 1. De **outro** número, mande para o número conectado: *"quero 2 quilos de tomate e 3 maços de coentro"* (ou um áudio).
 2. O bot responde com o resumo. Na primeira compra, ele pede o endereço (rua e número); com o endereço completo, pede **1** (confirmar), **2** (corrigir) ou **3** (cancelar).
 3. Responda **1** (SIM também vale).
-4. Veja os dados: http://localhost:8000/pedidos e http://localhost:8000/pedidos/separacao (totais somados dos pedidos confirmados).
+4. Veja os dados: http://localhost:8000/pedidos e http://localhost:8000/pedidos/separacao (relatório de separação: total por produto e unidade dos pedidos confirmados de hoje, sem conversão de unidades).
 
 Se algo falhar: `docker compose logs -f api evolution-api`.
 

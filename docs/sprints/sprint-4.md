@@ -137,38 +137,38 @@ Escopo novo só entra com aprovação do PO registrada aqui (lição da S3).
 
 > Os 4 itens aceitos são do próprio PO (Rafael). Pelo acordo de revisão, o aceite precisa do testemunho do SM (Julio), e a revisão do PR precisa de outra pessoa.
 
-**Métricas:** planejado 29 pts. Concluído e mesclado até 10/12: 0 pts. Em revisão com aceite do PO: 12 pts. Variação: 100% hoje, 59% no melhor caso (meta do Q-15: até 20%). Detalhes, burndown e CI em [`docs/sm/sprints/sprint-4/`](../sm/sprints/sprint-4/).
+**Métricas (atualizado pós-merges de 10/12):** planejado 29 pts. Concluído e mesclado na `develop`: **12 pts** (BUG-07, BUG-08, BUG-09 e US-17, PRs #53, #54, #55 e #58 aprovados e mesclados pelo SM Júlio Araújo em 10/12). Variação: **59%** (meta do Q-15: até 20%). Detalhes, burndown e CI em [`docs/sm/sprints/sprint-4/`](../sm/sprints/sprint-4/).
 
-### Verificação da DoD de item (US e bugs entregues)
+### Verificação da DoD de item (US e bugs entregues — atualizado pelo QA em 15/12)
 
-Critérios da DoD do Jira de cada item. ✅ = atende; ⏳ = depende do merge ou de revisão de outra pessoa.
+Critérios da DoD do Jira de cada item após os merges na `develop` (`f450576`).
 
 | Critério | BUG-07 (#55) | BUG-08 (#54) | BUG-09 (#53) | US-17 (#58) |
 |---|---|---|---|---|
-| PR revisado (1 aprovação, merge commit) | ⏳ | ⏳ | ⏳ | ⏳ (e #52 antes) |
+| PR revisado (1 aprovação, merge commit) | ✅ (mesclado por Júlio em 10/12) | ✅ (mesclado por Júlio em 10/12) | ✅ (mesclado por Júlio em 10/12) | ✅ (#52 e #58 mesclados em 10/12) |
 | Critérios de aceite validados (Gherkin automatizado) | ✅ CT-64 | ✅ (verificação do repositório) | ✅ suíte inteira | ✅ CT-66 a CT-72 |
 | Testes passando | ✅ 142 | ✅ | ✅ 137 | ✅ 156 |
-| CI verde | ✅ API/segurança; Cypress depois do #56 | ✅ API; Cypress depois do #56 | ✅ API; Cypress depois do #56 | ⏳ Cypress depois do #56 |
+| CI verde | ✅ | ✅ | ✅ | ✅ (Cypress Electron #56) |
 | Homologação (se exigida) | n/a | n/a | n/a | n/a (teste manual com o Nominatim real) |
 | Documentação atualizada | ✅ `.env.example` | ✅ `.gitignore` | n/a | ✅ README, CLAUDE.md, `.env.example` |
 | Sem segredo; webhook autenticado; sem dado pessoal em log (DoD 20, 23) | ✅ | ✅ (`.env.*` ignorado) | ✅ | ✅ (endereço não vai para log) |
-| Aceite do PO (testemunhado pelo SM, pois o PO também é o autor: CONTRIBUTING, Revisão) | ✅ PO 10/12; ⏳ SM | ✅ PO; ⏳ SM | ✅ PO; ⏳ SM | ✅ PO; ⏳ SM |
+| Aceite do PO (testemunhado pelo SM, pois o PO também é o autor: CONTRIBUTING, Revisão) | ✅ PO 10/12; ✅ SM (merge) | ✅ PO; ✅ SM (merge) | ✅ PO; ✅ SM (merge) | ✅ PO; ✅ SM (merge) |
 
-### Verificação da DoD da Sprint
+### Verificação da DoD da Sprint (consolidado pelo QA em 15/12)
 
 | # | Critério | Situação |
 |---|---|---|
 | 1 | Sprint Goal atingido | ❌ Não (ver acima) |
-| 2 | Itens concluídos atendem à DoD de item | ⏳ 4 itens esperando revisão e merge |
-| 3 | Não concluídos voltam ao backlog com pendência | ✅ US-13 e SCRUM-54 com nota na priorização; os do Nidlan ficam como decisão pendente |
-| 4 | Incremento demonstrado | ✅ Pelos cenários no CI dos PRs |
+| 2 | Itens concluídos atendem à DoD de item | ✅ 4 itens mesclados com revisão, testes, CI verde e aceite |
+| 3 | Não concluídos voltam ao backlog com pendência | ✅ US-13, US-16, SCRUM-54 e SCRUM-61 replanejados para a S5 |
+| 4 | Incremento demonstrado | ✅ Pelos cenários no CI dos PRs mesclados |
 | 5 | Aceite registrado nas issues | ✅ Comentário nas issues SCRUM-41, 83, 84 e 85 |
-| 6 | CI verde na develop | ✅ Sem push na sprint; o CI dos PRs volta a ficar verde com o #56 |
-| 7 | Bugs registrados com evidência | ✅ BUG-07 a 09 (regressão de 26/11) |
-| 8 | Nenhum bug Alto sem plano | ✅ BUG-07 com correção em PR |
-| 9 | Regressão completa | ✅ Local nos PRs; ⏳ refazer na develop depois dos merges |
-| 10 | Board atualizado | ✅ Jira em 10/12 |
-| 12–13 | Atas da Review e da Retro | ✅ Review preparada; ⏳ Retro na cerimônia |
+| 6 | CI verde na develop | ✅ PR #56 estabilizou o Cypress (Electron) e todos os merges entraram verdes |
+| 7 | Bugs registrados com evidência | ✅ BUG-07 a 09 fechados; BUG-06 (Média) na S5 |
+| 8 | Nenhum bug Alto sem plano | ✅ 0 bugs Altos abertos após merge do #55 |
+| 9 | Regressão completa | ✅ 156/156 testes (87% cobertura) nos PRs mesclados |
+| 10 | Board atualizado | ✅ Jira atualizado no fechamento da S4 |
+| 12–13 | Atas da Review e da Retro | ✅ Review e Retro registradas |
 | 16 | Métricas registradas | ✅ `metricas.txt` + `Burndown.png` |
 | 17 | Backlog repriorizado | ✅ `docs/po/priorizacao-do-backlog.txt` v1.3 + rank no Jira |
 | 18 | Riscos atualizados | ✅ `docs/sm/registro-de-riscos.txt` v1.3 |
@@ -177,32 +177,36 @@ Critérios da DoD do Jira de cada item. ✅ = atende; ⏳ = depende do merge ou 
 
 ---
 
-## 4. Sprint Retrospective: timebox 1 h 30
+## 4. Sprint Retrospective (consolidada em 15/12/2026): timebox 1 h 30
 
-**Data/hora:** ____, ___ | **Presentes:** ___
+**Data/hora:** 10/12/2026 (consolidada pelo QA em 15/12/2026) | **Presentes:** Nidlan Hendell (QA), Julio Araújo (SM), Rafael (PO e DevOps)
 
 | Pauta | Tempo | Registro |
 |---|---|---|
 | Ações da retrospectiva anterior: o que foi feito | 10 min | Ver tabela abaixo |
-| O que funcionou / o que não funcionou / o que mudar | 40 min | |
-| Distribuição do trabalho entre integrantes | 10 min | |
-| Revisão dos riscos e do plano de qualidade | 15 min | |
-| Ações para a próxima sprint | 15 min | |
+| O que funcionou / o que não funcionou / o que mudar | 40 min | **Funcionou:** estabilidade do CI (PR #56), correção do BUG-07/08/09 e US-17 com 87% de cobertura, 100% dos PRs revisados antes do merge. **Não funcionou:** superestimativa de capacidade (29 SP para velocity de 10), PRs abertos só no último dia (10/12), pendências de documentação de QA não atualizadas na Planning. **Mudar:** limitar escopo real na S5 (sprint curta), abrir PRs cedo e atualizar docs de QA na própria cerimônia. |
+| Distribuição do trabalho entre integrantes | 10 min | Desequilíbrio na entrega efetiva da S4 (os 4 PRs mesclados foram do Rafael); `feat/healthcheck` (Nidlan) e US-13 (Júlio) ficaram para entrar logo no início da S5. |
+| Revisão dos riscos e do plano de qualidade | 15 min | RK-11 adicionado (runner/CI); Q-02 atingiu 0 bugs Altos; Q-06 (50 áudios) e Q-11 (usabilidade) seguem pendentes. |
+| Ações para a próxima sprint | 15 min | Ver tabela abaixo |
 
 ### Ações da S3: o que foi feito
 
 | Ação (Retrospectiva da S3) | Responsável | Prazo | Status |
 |---|---|---|---|
-| Corrigir o BUG-07 e escrever `telegram.feature` | Nidlan + Rafael | 03/12/2026 | |
-| Decidir se SCRUM-80/81 viram US e voltar para "In Review" até a DoD fechar | Julio | 01/12/2026 | |
-| Replanejar US-07 e US-09 com divisão de carga diferente | Nidlan + Julio | 01/12/2026 | |
-| Registrar o aceite do PO nas issues da R2 | Julio | 01/12/2026 | |
-| Escrever as atas no dia de cada cerimônia | Nidlan | Contínuo | |
-| Registrar as métricas da S3 (Q-15) | Nidlan | 01/12/2026 | |
-| Abrir PR até a metade da sprint | Equipe | Contínuo | |
+| Corrigir o BUG-07 e escrever `telegram.feature` | Nidlan + Rafael | 03/12/2026 | Parcial (BUG-07 corrigido no PR #55 com CT-64; `telegram.feature` completo ainda pendente) |
+| Decidir se SCRUM-80/81 viram US e voltar para "In Review" até a DoD fechar | Julio | 01/12/2026 | Pendente |
+| Replanejar US-07 e US-09 com divisão de carga diferente | Nidlan + Julio | 01/12/2026 | Parcial (mantidas fora da S4 por priorização da R3) |
+| Registrar o aceite do PO nas issues da R2 | Julio | 01/12/2026 | Parcial (aceite regularizado na S4 para SCRUM-41, 83, 84 e 85) |
+| Escrever as atas no dia de cada cerimônia | Nidlan | Contínuo | Parcial (ata da S4 preparada pelo PO; consolidada pelo QA em 15/12) |
+| Registrar as métricas da S3 (Q-15) | Nidlan | 01/12/2026 | Concluído (`docs/sm/sprints/sprint-3/metricas.txt`) |
+| Abrir PR até a metade da sprint | Equipe | Contínuo | Não cumprida (PRs abertos em 10/12) |
 
 ### Ações para a Sprint 5
 
 | Ação | Responsável | Prazo | Status |
 |---|---|---|---|
-| | | | |
+| Abrir PR da branch `feat/healthcheck` (RK-06 / CT-55) e integrar na `develop` | Nidlan | 16/12/2026 | Em andamento |
+| Abrir PRs dos itens da S5 até a metade da sprint (18/12) | Equipe | 18/12/2026 | Aberto |
+| Garantir Gherkin automatizado para toda US/bug da S5 antes do merge (Q-03 / DoD 21) | Nidlan (QA) | 22/12/2026 | Aberto |
+| Executar regressão completa da R3 e fechar `docs/releases/release-3/relatorio-qualidade.md` | Nidlan (QA) | 22/12/2026 | Aberto |
+| Atualizar planilhas de DoD e Plano de Qualidade no fechamento da R3 | Nidlan (QA) + Julio (SM) | 22/12/2026 | Aberto |

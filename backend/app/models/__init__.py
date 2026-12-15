@@ -60,6 +60,21 @@ class Produto(Base):
     ativo: Mapped[bool] = mapped_column(default=True)
 
 
+class AlteracaoCatalogo(Base):
+    """Alteração de catálogo pedida por mensagem, aguardando o "sim" do admin (US-18). No máximo uma por autor."""
+
+    __tablename__ = "alteracoes_catalogo"
+
+    autor: Mapped[str] = mapped_column(String(32), primary_key=True)  # telefone ou "tg:<chat_id>"
+    acao: Mapped[str] = mapped_column(String(20))
+    produto_id: Mapped[int | None] = mapped_column(ForeignKey("produtos.id"))
+    nome: Mapped[str] = mapped_column(String(120))
+    unidade: Mapped[str] = mapped_column(String(20))
+    preco: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    descricao: Mapped[str] = mapped_column(String(300))  # repetida ao admin antes e depois de aplicar
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Pedido(Base):
     __tablename__ = "pedidos"
 

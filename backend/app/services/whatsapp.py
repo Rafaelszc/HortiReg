@@ -3,6 +3,7 @@ import base64
 import httpx
 
 from app.config import settings
+from app.services import envio
 
 
 def _headers() -> dict[str, str]:
@@ -12,9 +13,13 @@ def _headers() -> dict[str, str]:
 async def enviar_texto(numero: str, texto: str) -> None:
     """Envia uma mensagem de texto via Evolution API."""
     url = f"{settings.evolution_url}/message/sendText/{settings.evolution_instance}"
-    async with httpx.AsyncClient(timeout=30) as client:
-        r = await client.post(url, headers=_headers(), json={"number": numero, "text": texto})
-        r.raise_for_status()
+
+    async def _enviar() -> None:
+        async with httpx.AsyncClient(timeout=30) as client:
+            r = await client.post(url, headers=_headers(), json={"number": numero, "text": texto})
+            r.raise_for_status()
+
+    await envio.com_retentativa(_enviar)
 
 
 async def baixar_audio(message_key: dict) -> bytes:

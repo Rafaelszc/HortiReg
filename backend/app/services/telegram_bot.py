@@ -20,7 +20,7 @@ from app.models import (
     StatusPedido,
 )
 from app.schemas.pedido import AcaoPedido, EnderecoExtraido, PedidoExtraido
-from app.services import audio, catalogo, endereco, estados, expiracao, geocodificacao, llm, telegram
+from app.services import audio, catalogo, endereco, estados, expiracao, geocodificacao, llm, mensagens_erro, telegram
 from app.services.estados import EstadoConversa
 
 log = logging.getLogger("sgv.telegram")
@@ -127,6 +127,18 @@ async def processar_update(update: dict) -> None:
         await _processar_mensagem(message, update_id)
     except Exception:
         log.exception("Erro ao processar update do Telegram")
+        await _avisar_erro(update)
+
+
+async def _avisar_erro(update: dict) -> None:
+    """Erro inesperado nunca vira silêncio (RK-09)."""
+    try:
+        origem = update.get("callback_query") or update
+        chat = (origem.get("message") or {}).get("chat") or {}
+        if chat.get("type") == "private":
+            await telegram.enviar_texto(chat["id"], mensagens_erro.MSG_ERRO_INESPERADO)
+    except Exception:
+        log.exception("Não consegui avisar o cliente do erro")
 
 
 async def rodar_polling() -> None:
@@ -235,6 +247,11 @@ async def _processar_mensagem(message: dict, update_id: int | None) -> None:
     async with SessionLocal() as session:
         if await _repetida(session, update_id):
             log.info("Update %s do Telegram já processado; ignorado", update_id)
+            return
+
+        if not texto and not midia:
+            if mensagens_erro.TIPOS_NAO_SUPORTADOS_TELEGRAM & message.keys():
+                await telegram.enviar_texto(chat_id, mensagens_erro.MSG_TIPO_NAO_SUPORTADO)
             return
 
         comando = texto.split()[0].lower().split("@")[0] if texto else ""

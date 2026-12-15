@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     monitor_alerta_segundos: float = 210  # somado ao intervalo e à atualização do painel, fica abaixo de 5 min
     monitor_reiniciar_segundos: float = 90  # tempo preso em "connecting" antes de reiniciar a instância
 
+    # Resposta ao cliente que falha ao sair (RK-09): total de tentativas e espera (cresce a cada uma)
+    envio_tentativas: int = 3
+    envio_espera_segundos: float = 1
+
     # Token do webhook (SCRUM: segurança). Vazio = webhook aberto; defina em qualquer ambiente exposto.
     webhook_token: str = ""
 

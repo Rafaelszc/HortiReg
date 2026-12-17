@@ -164,7 +164,7 @@ jobs:
           curl --retry 15 --retry-connrefused --retry-delay 2 -sf http://127.0.0.1:5173/ > /dev/null
       - name: "Cypress (push: @smoke; PR: @smoke ou @regressao)"
         if: steps.painel.outputs.existe == 'true'
-        uses: cypress-io/github-action@v6
+        uses: cypress-io/github-action@v7
         with:
           working-directory: frontend
           install: false

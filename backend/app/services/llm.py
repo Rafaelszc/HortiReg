@@ -1,5 +1,7 @@
+import asyncio
 import logging
 import time
+from weakref import WeakKeyDictionary
 
 from google import genai
 from google.genai import errors, types
@@ -46,6 +48,19 @@ Preencha só o que foi dito. Nunca invente produto, preço ou unidade: se faltar
 qual é o produto ou o preço, deixe o campo vazio."""
 
 _client: genai.Client | None = None
+_semaforos: WeakKeyDictionary[asyncio.AbstractEventLoop, tuple[int, asyncio.Semaphore]] = WeakKeyDictionary()
+
+
+def _obter_semaforo() -> asyncio.Semaphore:
+    """Semáforo por event loop para limitar chamadas simultâneas ao Gemini (DA-DISP-I1-02 / RK-04)."""
+    loop = asyncio.get_running_loop()
+    limite = max(1, settings.llm_max_concorrencia)
+    atual = _semaforos.get(loop)
+    if atual is None or atual[0] != limite:
+        sem = asyncio.Semaphore(limite)
+        _semaforos[loop] = (limite, sem)
+        return sem
+    return atual[1]
 
 
 def _get_client() -> genai.Client:
@@ -86,18 +101,20 @@ async def _gerar(prompt: str, formato: type, texto: str | None, audio: bytes | N
         modelos.append(settings.gemini_fallback_model)
 
     ultimo_erro: Exception | None = None
+    semaforo = _obter_semaforo()
     for idx, modelo in enumerate(modelos):
         inicio = time.perf_counter()
         try:
-            resposta = await _get_client().aio.models.generate_content(
-                model=modelo,
-                contents=partes,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=formato,
-                    temperature=0,
-                ),
-            )
+            async with semaforo:
+                resposta = await _get_client().aio.models.generate_content(
+                    model=modelo,
+                    contents=partes,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=formato,
+                        temperature=0,
+                    ),
+                )
             duracao_ms = (time.perf_counter() - inicio) * 1000
             log.info("Gemini (%s) respondeu em %.0fms", modelo, duracao_ms)
             return resposta.parsed or formato()

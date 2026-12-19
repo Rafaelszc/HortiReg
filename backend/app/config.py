@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     audio_timeout_segundos: float = 45
     # Pedido por texto (RK-03): espera máxima pela IA antes de avisar o cliente
     ia_texto_timeout_segundos: float = 30
+    # Controle de concorrência nas chamadas à LLM no pico pré-feira (DA-DISP-I1-02 / RK-04)
+    llm_max_concorrencia: int = 5
 
     # Versão em execução (o deploy define APP_VERSAO com a tag da imagem)
     app_versao: str = "dev"

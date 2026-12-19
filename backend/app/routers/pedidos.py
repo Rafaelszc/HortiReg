@@ -2,7 +2,7 @@ import logging
 from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -21,8 +21,14 @@ router = APIRouter(prefix="/pedidos", tags=["pedidos"], dependencies=[Depends(ge
 
 @router.get("")
 async def listar(session: AsyncSession = Depends(get_session)):
+    """Os 50 mais recentes e todo pedido em aberto: um confirmado antigo ainda precisa sair para entrega (US-15)."""
+    recentes = select(Pedido.id).order_by(Pedido.id.desc()).limit(50)
+    em_aberto = (StatusPedido.AGUARDANDO_CONFIRMACAO, StatusPedido.CONFIRMADO)
     result = await session.scalars(
-        select(Pedido).options(selectinload(Pedido.cliente)).order_by(Pedido.id.desc()).limit(50)
+        select(Pedido)
+        .options(selectinload(Pedido.cliente))
+        .where(or_(Pedido.id.in_(recentes), Pedido.status.in_(em_aberto)))
+        .order_by(Pedido.id.desc())
     )
     pedidos = list(result)
     avisos = await notificacao.situacoes(session, [p.id for p in pedidos])

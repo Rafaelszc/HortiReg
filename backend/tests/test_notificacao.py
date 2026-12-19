@@ -154,3 +154,17 @@ def test_edicao_em_andamento_no_telegram_nao_desfaz_a_saida(client, token, catal
     assert _status() == StatusPedido.SAIU_PARA_ENTREGA
     assert telegram_fake["enviadas"][-1][1] == telegram_bot.MSG_JA_SAIU.format(id=1)
     assert estados.obter_estado(CHAT_ID) == EstadoConversa.ESPERANDO
+
+
+def test_pedido_confirmado_antigo_continua_no_painel(client, token):
+    """Com mais de 50 pedidos depois dele, ainda precisa aparecer para ser marcado como saiu para entrega."""
+    _criar_pedido("CONFIRMADO")
+
+    async def _criar_outros(session):
+        session.add_all(Pedido(cliente_id=1, status=StatusPedido.CANCELADO) for _ in range(51))
+        await session.commit()
+
+    rodar(_criar_outros)
+    ids = [p["id"] for p in client.get("/pedidos", headers=token).json()]
+    assert ids[-1] == 1
+    assert len(ids) == 51  # os 50 mais recentes e o confirmado

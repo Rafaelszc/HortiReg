@@ -121,6 +121,8 @@ MSG_AUDIO_FALHA = (
     + EXEMPLO
 )
 
+MSG_JA_SAIU = "🚚 O pedido #{id} já saiu para entrega e não pode mais ser alterado."
+
 _tarefas_ativas: set[asyncio.Task] = set()
 
 
@@ -564,8 +566,11 @@ async def _processar_edicao(
         await telegram.enviar_texto(chat_id, msg_sem_itens, reply_markup=TECLADO_EDITANDO)
         return
 
+    itens = await catalogo.montar_itens(session, pedido_extraido.itens)
+    if await _ja_saiu(session, chat_id, pedido):
+        return
     pedido.observacao = pedido_extraido.observacao
-    pedido.itens = await catalogo.montar_itens(session, pedido_extraido.itens)
+    pedido.itens = itens
     _reabrir(pedido)
     await session.commit()
     if novo:
@@ -649,6 +654,8 @@ async def _gerenciar_confirmado(
         )
         return
 
+    if await _ja_saiu(session, chat_id, pedido):
+        return
     pedido.status = StatusPedido.CANCELADO
     await session.commit()
     await endereco.descartar_troca(session, cliente)
@@ -658,6 +665,20 @@ async def _gerenciar_confirmado(
         f"❌ Pedido #{pedido.id} cancelado.",
         reply_markup=TECLADO_MENU,
     )
+
+
+async def _ja_saiu(session: AsyncSession, chat_id: int, pedido: Pedido) -> bool:
+    """True (cliente já avisado) se o painel marcou a saída enquanto a mensagem era processada (US-15).
+
+    Relê o status com trava até o próximo commit, senão a edição ou o cancelamento desfaria a saída.
+    """
+    await session.refresh(pedido, ["status"], with_for_update=True)
+    if pedido.status != StatusPedido.SAIU_PARA_ENTREGA:
+        return False
+    await session.commit()
+    estados.resetar(chat_id)
+    await telegram.enviar_texto(chat_id, MSG_JA_SAIU.format(id=pedido.id), reply_markup=TECLADO_MENU)
+    return True
 
 
 def _reabrir(pedido: Pedido) -> None:
@@ -705,6 +726,8 @@ async def _receber_endereco(
 
     # Pedido confirmado em edição: o novo endereço só vale para ele depois de confirmar de novo
     if completo and pedido.status == StatusPedido.CONFIRMADO:
+        if await _ja_saiu(session, chat_id, pedido):
+            return
         _reabrir(pedido)
         await session.commit()
     editando = pedido.status == StatusPedido.CONFIRMADO

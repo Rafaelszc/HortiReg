@@ -11,6 +11,7 @@ from app.database import Base
 class StatusPedido(str, enum.Enum):
     AGUARDANDO_CONFIRMACAO = "AGUARDANDO_CONFIRMACAO"
     CONFIRMADO = "CONFIRMADO"
+    SAIU_PARA_ENTREGA = "SAIU_PARA_ENTREGA"
     CANCELADO = "CANCELADO"
     ENTREGUE = "ENTREGUE"
     EXPIRADO = "EXPIRADO"
@@ -112,6 +113,27 @@ class ItemPedido(Base):
     preco_unitario: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
 
     pedido: Mapped[Pedido] = relationship(back_populates="itens")
+
+
+class SituacaoNotificacao(str, enum.Enum):
+    PENDENTE = "PENDENTE"  # ainda vai sair (primeiro envio ou reenvio)
+    ENVIADA = "ENVIADA"
+    FALHOU = "FALHOU"  # reenvios esgotados: o painel mostra "notificação pendente"
+
+
+class Notificacao(Base):
+    """Aviso de mudança de status ao cliente (US-15), gravado na mesma transação da mudança."""
+
+    __tablename__ = "notificacoes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    pedido_id: Mapped[int] = mapped_column(ForeignKey("pedidos.id"), index=True)
+    status_pedido: Mapped[StatusPedido] = mapped_column(Enum(StatusPedido))
+    situacao: Mapped[SituacaoNotificacao] = mapped_column(
+        Enum(SituacaoNotificacao), default=SituacaoNotificacao.PENDENTE, index=True
+    )
+    tentativas: Mapped[int] = mapped_column(default=0)
+    proxima_tentativa_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class StatusGeo(str, enum.Enum):

@@ -3,6 +3,8 @@ import math
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.models import StatusPedido
+
 
 class AcaoPedido(str, Enum):
     """Intenção identificada pela LLM na mensagem do cliente."""
@@ -67,3 +69,9 @@ class PedidoExtraido(BaseModel):
     @classmethod
     def _normalizar_remocoes(cls, nomes: list[str]) -> list[str]:
         return [n.strip().lower() for n in nomes if n and n.strip()]
+
+
+class MudancaStatus(BaseModel):
+    """Novo status pedido pelo painel (US-15)."""
+
+    status: StatusPedido

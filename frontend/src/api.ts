@@ -60,7 +60,13 @@ export function situacaoCanais(token: string) {
 
 export type Produto = { id: number; nome: string; unidade: string; preco: number; ativo: boolean };
 
-export type StatusPedido = "AGUARDANDO_CONFIRMACAO" | "CONFIRMADO" | "CANCELADO" | "ENTREGUE" | "EXPIRADO";
+export type StatusPedido =
+  | "AGUARDANDO_CONFIRMACAO"
+  | "CONFIRMADO"
+  | "SAIU_PARA_ENTREGA"
+  | "CANCELADO"
+  | "ENTREGUE"
+  | "EXPIRADO";
 
 export type ItemPedido = {
   nome: string;
@@ -75,11 +81,18 @@ export type Pedido = {
   cliente: string;
   observacao: string | null;
   criado_em: string | null;
+  // US-15: último aviso de status ao cliente; FALHOU = reenvios esgotados
+  notificacao?: "PENDENTE" | "ENVIADA" | "FALHOU" | null;
   itens: ItemPedido[];
 };
 
 export function listarPedidos(token: string) {
   return pedir<Pedido[]>("/pedidos", {}, token);
+}
+
+export function marcarSaiuParaEntrega(token: string, id: number) {
+  const body = JSON.stringify({ status: "SAIU_PARA_ENTREGA" });
+  return pedir<{ id: number; status: StatusPedido }>(`/pedidos/${id}/status`, { method: "PATCH", body }, token);
 }
 
 export function listarProdutos(token: string) {

@@ -46,6 +46,7 @@ def espera(tentativas: int) -> timedelta:
 async def registrar(telefone: str, data: dict) -> str | None:
     """Grava a mensagem ao chegar. Devolve o id, ou None se o id já existia (reenvio do mesmo evento)."""
     mensagem_id = data.get("key", {}).get("id") or uuid.uuid4().hex
+    data = data | {"key": data.get("key", {}) | {"id": mensagem_id}}  # quem processa sempre encontra o id
     async with SessionLocal() as session:
         session.add(
             MensagemRecebida(
@@ -127,6 +128,8 @@ async def _encerrar(mensagem_id: str, status: StatusMensagem) -> None:
 async def _registrar_falha(mensagem_id: str, falha: FalhaTransitoria) -> None:
     async with SessionLocal() as session:
         msg = await session.get(MensagemRecebida, mensagem_id)
+        if msg.status != StatusMensagem.PENDENTE:
+            return  # a reserva venceu e outro processamento já concluiu a mensagem (BUG-06)
         msg.tentativas += 1
         desistir = agora() - msg.criado_em >= timedelta(minutes=settings.fila_prazo_minutos)
         avisar = not desistir and not msg.avisado

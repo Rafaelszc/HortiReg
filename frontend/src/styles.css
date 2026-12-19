@@ -546,6 +546,19 @@ input {
   color: var(--ambar);
 }
 
+.selo-saiu_para_entrega {
+  background: var(--folha);
+  color: var(--sobre-folha);
+}
+
+.pedido-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 12px;
+}
+
 .selo-cancelado {
   background: var(--tomate-fundo);
   color: var(--tomate);

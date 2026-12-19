@@ -5,6 +5,7 @@ import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
@@ -108,6 +109,12 @@ async def processar_mensagem(data: dict) -> None:
 
             # Etapa 2: com pedido pendente, valem as opções 1, 2 e 3 ou o endereço; nada vira pedido novo
             await expiracao.expirar_pendentes(session)  # pendente vencido não pode ser confirmado
+            # A fila entrega "pelo menos uma vez": se esta mensagem já virou pedido, só falta repetir o resumo (BUG-06)
+            if ja_criado := await session.scalar(select(Pedido).where(Pedido.mensagem_id == key["id"])):
+                if ja_criado.status == StatusPedido.AGUARDANDO_CONFIRMACAO:
+                    await _enviar_resumo(session, cliente, ja_criado)
+                return
+
             pendente = await _pedido_pendente(session, cliente)
             rascunho = await session.get(RascunhoEndereco, cliente.id)
 
@@ -175,15 +182,16 @@ async def processar_mensagem(data: dict) -> None:
                 cliente_id=cliente.id,
                 observacao=extraido.observacao,
                 itens=await catalogo.montar_itens(session, extraido.itens),
+                mensagem_id=key["id"],
             )
             session.add(pedido)
-            await session.commit()
-
-            await whatsapp.enviar_texto(
-                telefone,
-                f"Entendi seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n"
-                + await _proximo_passo(session, cliente, pedido),
-            )
+            try:
+                await session.commit()
+            except IntegrityError:
+                # outro processamento da mesma mensagem criou o pedido primeiro e já responde ao cliente
+                log.info("Mensagem %s já gerou pedido; ignorada", key["id"])
+                return
+            await _enviar_resumo(session, cliente, pedido)
     except fila.FalhaTransitoria:
         raise
     except Exception:
@@ -262,6 +270,14 @@ def _resumo(itens: list[ItemPedido]) -> str:
     if any(i.preco_unitario is not None for i in itens):
         linhas.append(f"\nValor estimado: {catalogo.brl(catalogo.total_estimado(itens))}")
     return "\n".join(linhas)
+
+
+async def _enviar_resumo(session: AsyncSession, cliente: Cliente, pedido: Pedido) -> None:
+    await whatsapp.enviar_texto(
+        cliente.telefone,
+        f"Entendi seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n"
+        + await _proximo_passo(session, cliente, pedido),
+    )
 
 
 async def _obter_cliente(session: AsyncSession, telefone: str, nome: str | None) -> Cliente:

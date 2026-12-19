@@ -11,13 +11,13 @@ Documento atualizado em **12/11/2026** refletindo as auditorias de qualidade, m�
 - [x] **Diagrama Arquitetural (Mermaid)**: Inserido diretamente no arquivo de descrição e disponível para visualização gráfica, com detalhamento de todos os fluxos de mensagens, webhooks, autenticação e banco de dados.
 
 ### 📁 `docs/po/` (Product Owner)
-- [x] **`priorizacao-do-backlog.txt`**: Atualizado com o catálogo completo de **22 User Stories (108 Story Points)** distribuídas em 4 Releases (R1: 21 SP, R2: 36 SP, R3: 34 SP, R4: 17 SP), incluindo os 9 Drivers Arquiteturais e as 9 tarefas de risco (TR-01 a TR-09).
+- [x] **`priorizacao-do-backlog.txt`**: Atualizado com o catálogo completo de **22 User Stories (95 Story Points)** distribuídas em 4 Releases (R1: 21 SP, R2: 31 SP, R3: 23 SP, R4: 20 SP), incluindo os 9 Drivers Arquiteturais e as 9 tarefas de risco (TR-01 a TR-09).
 - [x] **`definition-of-done.txt`**: Atualizado com os critérios acordados no nível de Sprint e Release, identificando responsáveis (QA verifica, PO aceita, SM mantém) e critérios técnicos específicos do projeto.
-- [x] **`release-notes/v0.1.0.txt`**: Publicado com os marcos da Release 1.
+- [x] **`release-notes/v1.0.0.txt`**: Publicado com os marcos da Release 1, PRs e chaves do Jira.
 
 ### 📁 `docs/qa/` (Qualidade)
 - [x] **`README.md`**: Matriz de documentos do plano de qualidade.
-- [x] **`Bugs_Sprint1_HortiReg.txt`**: Auditoria corrigida (IMP-10 resolvido): registra que a R1 não possuía o tipo Bug no Jira e documenta os 6 bugs da R2 (SCRUM-71 a SCRUM-76) com passos, evidência e severidade: 5 corrigidos e 1 aberto (BUG-06, Baixa). Atualizado em 25/11.
+- [x] **`Bugs_Sprint1_HortiReg.txt`**: Auditoria corrigida (IMP-10 resolvido): registra que a R1 não possuía o tipo Bug no Jira e documenta os 9 bugs (SCRUM-71 a 76 e 83 a 85) com passos, evidência e severidade: 8 corrigidos e 1 em revisão (BUG-06, Média, PR #81). Atualizado em 19/12.
 - [x] **`Casos_de_Teste_Sprint1_HortiReg.txt`**: Matriz com os **61 casos de teste (CT-01 a CT-61)**, retrato de 12/11 (75 testes, 93,19%). Matriz vigente: `docs/qa/casos-de-teste.md` (regressão final de 25/11: 84 testes, 93,27%).
 
 ### 📁 `docs/sm/` (Scrum Master)

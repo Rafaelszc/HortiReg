@@ -3,7 +3,7 @@ import math
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.models import TurnoEntrega
+from app.models import StatusPedido, TurnoEntrega
 
 
 class AcaoPedido(str, Enum):
@@ -84,3 +84,9 @@ class SelecaoTurno(BaseModel):
         if not unicos:
             raise ValueError("Informe ao menos um pedido válido.")
         return unicos
+
+
+class MudancaStatus(BaseModel):
+    """Novo status pedido pelo painel (US-15)."""
+
+    status: StatusPedido

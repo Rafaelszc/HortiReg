@@ -122,6 +122,8 @@ MSG_AUDIO_FALHA = (
     + EXEMPLO
 )
 
+MSG_JA_SAIU = "🚚 O pedido #{id} já saiu para entrega e não pode mais ser alterado."
+
 _tarefas_ativas: set[asyncio.Task] = set()
 
 
@@ -566,7 +568,7 @@ async def _processar_edicao(
         return
 
     itens = await catalogo.montar_itens(session, pedido_extraido.itens)
-    if await _ja_carregado(session, chat_id, pedido):
+    if await _ja_bloqueado(session, chat_id, pedido):
         return
     pedido.observacao = pedido_extraido.observacao
     pedido.itens = itens
@@ -659,7 +661,7 @@ async def _gerenciar_confirmado(
         )
         return
 
-    if await _ja_carregado(session, chat_id, pedido):
+    if await _ja_bloqueado(session, chat_id, pedido):
         return
     pedido.status = StatusPedido.CANCELADO
     await session.commit()
@@ -672,14 +674,21 @@ async def _gerenciar_confirmado(
     )
 
 
-async def _ja_carregado(session: AsyncSession, chat_id: int, pedido: Pedido) -> bool:
-    """True (cliente já avisado) se o painel carregou o pedido no turno durante a edição (US-16)."""
+async def _ja_bloqueado(session: AsyncSession, chat_id: int, pedido: Pedido) -> bool:
+    """True (cliente já avisado) se o painel carregou no turno (US-16) ou marcou saída (US-15).
+
+    Relê o status com trava até o próximo commit, senão a edição ou o cancelamento desfaria a ação do painel.
+    """
     await session.refresh(pedido, ["status", "turno"], with_for_update=True)
-    if pedido.status != StatusPedido.CARREGADO_NO_TURNO:
+    if pedido.status == StatusPedido.CARREGADO_NO_TURNO:
+        aviso = turno.mensagem_bloqueio(pedido)
+    elif pedido.status == StatusPedido.SAIU_PARA_ENTREGA:
+        aviso = MSG_JA_SAIU.format(id=pedido.id)
+    else:
         return False
     await session.commit()
     estados.resetar(chat_id)
-    await telegram.enviar_texto(chat_id, turno.mensagem_bloqueio(pedido), reply_markup=TECLADO_MENU)
+    await telegram.enviar_texto(chat_id, aviso, reply_markup=TECLADO_MENU)
     return True
 
 
@@ -728,7 +737,7 @@ async def _receber_endereco(
 
     # Pedido confirmado em edição: o novo endereço só vale para ele depois de confirmar de novo
     if completo and pedido.status == StatusPedido.CONFIRMADO:
-        if await _ja_carregado(session, chat_id, pedido):
+        if await _ja_bloqueado(session, chat_id, pedido):
             return
         _reabrir(pedido)
         await session.commit()

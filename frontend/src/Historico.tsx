@@ -13,6 +13,7 @@ const STATUS: Record<StatusPedido, string> = {
   AGUARDANDO_CONFIRMACAO: "Aguardando",
   CONFIRMADO: "Confirmado",
   CARREGADO_NO_TURNO: "Carregado no turno",
+  SAIU_PARA_ENTREGA: "Saiu para entrega",
   CANCELADO: "Cancelado",
   ENTREGUE: "Entregue",
   EXPIRADO: "Expirado",

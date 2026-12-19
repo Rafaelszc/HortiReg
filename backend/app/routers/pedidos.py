@@ -1,8 +1,8 @@
 import logging
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from sqlalchemy import select
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -10,8 +10,8 @@ from app.config import settings
 from app.database import get_session
 from app.models import Pedido, StatusPedido, TurnoEntrega
 from app.routers.auth import get_current_admin
-from app.schemas.pedido import SelecaoTurno
-from app.services import exportacao, geocodificacao, historico, pedidos_dia, separacao, turno, whatsapp
+from app.schemas.pedido import MudancaStatus, SelecaoTurno
+from app.services import exportacao, geocodificacao, historico, notificacao, pedidos_dia, separacao, turno, whatsapp
 
 log = logging.getLogger("sgv.pedidos")
 
@@ -21,9 +21,17 @@ router = APIRouter(prefix="/pedidos", tags=["pedidos"], dependencies=[Depends(ge
 
 @router.get("")
 async def listar(session: AsyncSession = Depends(get_session)):
+    """Os 50 mais recentes e todo pedido em aberto: um confirmado antigo ainda precisa sair para entrega (US-15)."""
+    recentes = select(Pedido.id).order_by(Pedido.id.desc()).limit(50)
+    em_aberto = (StatusPedido.AGUARDANDO_CONFIRMACAO, StatusPedido.CONFIRMADO)
     result = await session.scalars(
-        select(Pedido).options(selectinload(Pedido.cliente)).order_by(Pedido.id.desc()).limit(50)
+        select(Pedido)
+        .options(selectinload(Pedido.cliente))
+        .where(or_(Pedido.id.in_(recentes), Pedido.status.in_(em_aberto)))
+        .order_by(Pedido.id.desc())
     )
+    pedidos = list(result)
+    avisos = await notificacao.situacoes(session, [p.id for p in pedidos])
     return [
         {
             "id": p.id,
@@ -32,6 +40,7 @@ async def listar(session: AsyncSession = Depends(get_session)):
             "cliente": (p.cliente.nome or p.cliente.telefone) if p.cliente else "Cliente",
             "observacao": p.observacao,
             "criado_em": p.criado_em.isoformat() if p.criado_em else None,
+            "notificacao": avisos.get(p.id),
             "itens": [
                 {
                     "nome": i.nome,
@@ -42,8 +51,26 @@ async def listar(session: AsyncSession = Depends(get_session)):
                 for i in p.itens
             ],
         }
-        for p in result
+        for p in pedidos
     ]
+
+
+@router.patch("/{pedido_id}/status")
+async def mudar_status(
+    pedido_id: int,
+    mudanca: MudancaStatus,
+    background: BackgroundTasks,
+    session: AsyncSession = Depends(get_session),
+):
+    """Marca o pedido confirmado como "saiu para entrega" e avisa o cliente em segundo plano (US-15)."""
+    try:
+        notificacao_id = await notificacao.mudar_status(session, pedido_id, mudanca.status)
+    except notificacao.PedidoNaoEncontrado:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Pedido não encontrado.") from None
+    except notificacao.MudancaInvalida as erro:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from None
+    background.add_task(notificacao.enviar, notificacao_id)
+    return {"id": pedido_id, "status": mudanca.status}
 
 
 @router.get("/dia")

@@ -144,6 +144,12 @@ O cliente pode mandar o pedido em nota de voz; o áudio passa pela mesma extraç
 - `A_CORRIGIR`: o cliente recebe pedido de esclarecimento. Quando manda o endereço novo completo, ele substitui o dos pedidos confirmados marcados e é validado de novo.
 - LGPD: endereço e coordenadas não vão para o log. O endereço é enviado ao Nominatim (terceiro), como o texto vai ao Gemini.
 
+#### Aviso de saída para entrega (US-15)
+- `PATCH /pedidos/{id}/status` com `{"status": "SAIU_PARA_ENTREGA"}` (botão "Saiu para entrega" em "Pedidos ativos"). Só vale para pedido `CONFIRMADO`; nos demais responde 409 e ninguém é avisado.
+- O cliente é avisado no canal do pedido (WhatsApp ou Telegram). O aviso fica em `notificacoes`, gravado na mesma transação da mudança.
+- Se o envio falhar, há até `NOTIFICACAO_REENVIOS` reenvios (padrão 3), com espera de 1, 2 e 4 min (`NOTIFICACAO_ESPERA_SEGUNDOS`, dobra a cada falha). Esgotados, o painel mostra "Notificação pendente".
+- Pedido que saiu para entrega não pode mais ser editado nem cancelado pelo Telegram, e sai de "Pedidos do dia" e da lista de separação (só `CONFIRMADO`).
+
 ## 5. Comandos do dia a dia
 
 ```bash

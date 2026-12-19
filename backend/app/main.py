@@ -25,8 +25,10 @@ async def lifespan(app: FastAPI):
     # Cria as tabelas se não existirem. (Mais tarde: trocar por migrações com Alembic.)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # create_all não altera enum já existente; status novo da US-10
+        # create_all não altera enum nem tabela já existentes; status novos da US-10 e US-16
         await conn.execute(text("ALTER TYPE statuspedido ADD VALUE IF NOT EXISTS 'EXPIRADO'"))
+        await conn.execute(text("ALTER TYPE statuspedido ADD VALUE IF NOT EXISTS 'CARREGADO_NO_TURNO'"))
+        await conn.execute(text("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS turno VARCHAR(20)"))
     tarefas = [
         asyncio.create_task(expiracao.rodar_periodicamente()),
         asyncio.create_task(fila.rodar_periodicamente(webhook.processar_mensagem)),

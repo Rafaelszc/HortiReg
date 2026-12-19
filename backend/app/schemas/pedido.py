@@ -3,6 +3,8 @@ import math
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.models import TurnoEntrega
+
 
 class AcaoPedido(str, Enum):
     """Intenção identificada pela LLM na mensagem do cliente."""
@@ -67,3 +69,18 @@ class PedidoExtraido(BaseModel):
     @classmethod
     def _normalizar_remocoes(cls, nomes: list[str]) -> list[str]:
         return [n.strip().lower() for n in nomes if n and n.strip()]
+
+
+class SelecaoTurno(BaseModel):
+    """Pedidos selecionados pelo administrador para um turno de entrega (US-16)."""
+
+    pedido_ids: list[int] = Field(min_length=1)
+    turno: TurnoEntrega
+
+    @field_validator("pedido_ids")
+    @classmethod
+    def _ids_unicos_positivos(cls, ids: list[int]) -> list[int]:
+        unicos = list(dict.fromkeys(i for i in ids if i > 0))
+        if not unicos:
+            raise ValueError("Informe ao menos um pedido válido.")
+        return unicos

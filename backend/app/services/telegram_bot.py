@@ -31,6 +31,7 @@ from app.services import (
     llm,
     mensagens_erro,
     telegram,
+    turno,
 )
 from app.services.estados import EstadoConversa
 
@@ -564,8 +565,11 @@ async def _processar_edicao(
         await telegram.enviar_texto(chat_id, msg_sem_itens, reply_markup=TECLADO_EDITANDO)
         return
 
+    itens = await catalogo.montar_itens(session, pedido_extraido.itens)
+    if await _ja_carregado(session, chat_id, pedido):
+        return
     pedido.observacao = pedido_extraido.observacao
-    pedido.itens = await catalogo.montar_itens(session, pedido_extraido.itens)
+    pedido.itens = itens
     _reabrir(pedido)
     await session.commit()
     if novo:
@@ -632,7 +636,13 @@ async def _gerenciar_confirmado(
         )
 
     if pedido is None:
+        ultimo = await session.scalar(
+            select(Pedido).where(Pedido.cliente_id == cliente.id).order_by(Pedido.id.desc())
+        )
         estados.resetar(chat_id)
+        if ultimo is not None and ultimo.status == StatusPedido.CARREGADO_NO_TURNO:
+            await telegram.enviar_texto(chat_id, turno.mensagem_bloqueio(ultimo), reply_markup=TECLADO_MENU)
+            return
         await telegram.enviar_texto(
             chat_id,
             "Você não tem nenhum pedido confirmado ativo para alterar.",
@@ -649,6 +659,8 @@ async def _gerenciar_confirmado(
         )
         return
 
+    if await _ja_carregado(session, chat_id, pedido):
+        return
     pedido.status = StatusPedido.CANCELADO
     await session.commit()
     await endereco.descartar_troca(session, cliente)
@@ -658,6 +670,17 @@ async def _gerenciar_confirmado(
         f"❌ Pedido #{pedido.id} cancelado.",
         reply_markup=TECLADO_MENU,
     )
+
+
+async def _ja_carregado(session: AsyncSession, chat_id: int, pedido: Pedido) -> bool:
+    """True (cliente já avisado) se o painel carregou o pedido no turno durante a edição (US-16)."""
+    await session.refresh(pedido, ["status", "turno"], with_for_update=True)
+    if pedido.status != StatusPedido.CARREGADO_NO_TURNO:
+        return False
+    await session.commit()
+    estados.resetar(chat_id)
+    await telegram.enviar_texto(chat_id, turno.mensagem_bloqueio(pedido), reply_markup=TECLADO_MENU)
+    return True
 
 
 def _reabrir(pedido: Pedido) -> None:
@@ -705,6 +728,8 @@ async def _receber_endereco(
 
     # Pedido confirmado em edição: o novo endereço só vale para ele depois de confirmar de novo
     if completo and pedido.status == StatusPedido.CONFIRMADO:
+        if await _ja_carregado(session, chat_id, pedido):
+            return
         _reabrir(pedido)
         await session.commit()
     editando = pedido.status == StatusPedido.CONFIRMADO

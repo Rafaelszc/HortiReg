@@ -12,6 +12,7 @@ const quando = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle:
 const STATUS: Record<StatusPedido, string> = {
   AGUARDANDO_CONFIRMACAO: "Aguardando",
   CONFIRMADO: "Confirmado",
+  CARREGADO_NO_TURNO: "Carregado no turno",
   CANCELADO: "Cancelado",
   ENTREGUE: "Entregue",
   EXPIRADO: "Expirado",

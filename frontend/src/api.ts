@@ -60,7 +60,15 @@ export function situacaoCanais(token: string) {
 
 export type Produto = { id: number; nome: string; unidade: string; preco: number; ativo: boolean };
 
-export type StatusPedido = "AGUARDANDO_CONFIRMACAO" | "CONFIRMADO" | "CANCELADO" | "ENTREGUE" | "EXPIRADO";
+export type StatusPedido =
+  | "AGUARDANDO_CONFIRMACAO"
+  | "CONFIRMADO"
+  | "CARREGADO_NO_TURNO"
+  | "CANCELADO"
+  | "ENTREGUE"
+  | "EXPIRADO";
+
+export type TurnoEntrega = "MANHA" | "TARDE";
 
 export type ItemPedido = {
   nome: string;
@@ -72,6 +80,7 @@ export type ItemPedido = {
 export type Pedido = {
   id: number;
   status: StatusPedido;
+  turno?: TurnoEntrega | null;
   cliente: string;
   observacao: string | null;
   criado_em: string | null;
@@ -100,11 +109,20 @@ export type PedidoDoDia = {
   itens: { nome: string; quantidade: number; unidade: string }[];
   valor: number;
   status: StatusPedido;
+  turno?: TurnoEntrega | null;
   criado_em: string;
 };
 
 export function listarPedidosDoDia(token: string) {
   return pedir<PedidoDoDia[]>("/pedidos/dia", {}, token);
+}
+
+export function carregarPedidosNoTurno(token: string, pedidoIds: number[], turno: TurnoEntrega) {
+  return pedir<PedidoDoDia[]>(
+    "/pedidos/turno",
+    { method: "POST", body: JSON.stringify({ pedido_ids: pedidoIds, turno }) },
+    token,
+  );
 }
 
 export type FiltrosHistorico = { de: string; ate: string; cliente: string; status: string };

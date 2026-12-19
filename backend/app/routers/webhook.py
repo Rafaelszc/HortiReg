@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.database import SessionLocal
 from app.models import Cliente, ItemPedido, Pedido, RascunhoEndereco, StatusPedido
-from app.schemas.pedido import EnderecoExtraido, PedidoExtraido
+from app.schemas.pedido import AcaoPedido, EnderecoExtraido, PedidoExtraido
 from app.services import (
     admin_catalogo,
     audio,
@@ -21,6 +21,7 @@ from app.services import (
     geocodificacao,
     llm,
     mensagens_erro,
+    turno,
     whatsapp,
 )
 from app.services.webhook_auth import exigir_token
@@ -148,6 +149,15 @@ async def processar_mensagem(data: dict) -> None:
                 else:
                     await _tratar_resposta(session, cliente, pendente, None)
                 return
+
+            # Pedido já carregado no turno não pode ser alterado ou cancelado pelo cliente (US-16)
+            if extraido.acao in (AcaoPedido.REMOVER, AcaoPedido.SUBSTITUIR, AcaoPedido.CANCELAR):
+                ultimo = await session.scalar(
+                    select(Pedido).where(Pedido.cliente_id == cliente.id).order_by(Pedido.id.desc())
+                )
+                if ultimo is not None and ultimo.status == StatusPedido.CARREGADO_NO_TURNO:
+                    await whatsapp.enviar_texto(telefone, turno.mensagem_bloqueio(ultimo))
+                    return
 
             if not extraido.itens:
                 if trouxe_endereco:
@@ -309,6 +319,13 @@ async def _tratar_resposta(session: AsyncSession, cliente: Cliente, pedido: Pedi
         )
         if opcao == "confirmar" and ultimo is not None and ultimo.status == StatusPedido.EXPIRADO:
             await whatsapp.enviar_texto(cliente.telefone, MSG_JA_EXPIROU.format(id=ultimo.id))
+            return
+        if (
+            opcao in ("corrigir", "cancelar")
+            and ultimo is not None
+            and ultimo.status == StatusPedido.CARREGADO_NO_TURNO
+        ):
+            await whatsapp.enviar_texto(cliente.telefone, turno.mensagem_bloqueio(ultimo))
             return
         # id interno no log, não o telefone (sem dados pessoais nos logs)
         log.warning("Cliente %s respondeu '%s' sem pedido aguardando confirmação", cliente.id, opcao)

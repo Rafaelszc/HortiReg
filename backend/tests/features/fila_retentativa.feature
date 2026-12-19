@@ -67,3 +67,28 @@ Funcionalidade: Falha da IA sem perda de pedidos (RK-03 / DA-CONF-I3-01)
     E o cliente envia "1"
     Quando a IA volta e a fila é reprocessada
     Então o pedido fica confirmado
+
+  # BUG-06 (SCRUM-76): a reserva da mensagem vence antes de o processamento terminar
+  @regressao @excecao @BUG-06
+  Cenário: Dois processamentos simultâneos da mesma mensagem criam um só pedido
+    Dado que a reserva da mensagem vence durante o processamento
+    Quando a mensagem "quero 2 kg de tomate" é processada duas vezes ao mesmo tempo
+    Então um pedido é criado aguardando confirmação
+    E o cliente recebe um único resumo
+    E a mensagem fica como processada
+
+  @regressao @excecao @BUG-06
+  Cenário: Queda do processo depois de criar o pedido não duplica
+    Dado que o processo cai logo depois de criar o pedido de "quero 2 kg de tomate"
+    Quando o processo volta e a fila é reprocessada
+    Então um pedido é criado aguardando confirmação
+    E o cliente recebe um único resumo
+    E a mensagem fica como processada
+
+  @regressao @excecao @BUG-06
+  Cenário: Falha atrasada não mexe na mensagem já processada
+    Dado que a reserva da mensagem vence durante o processamento
+    Quando a mensagem "quero 2 kg de tomate" é processada duas vezes e a segunda falha depois do pedido criado
+    Então um pedido é criado aguardando confirmação
+    E o cliente recebe um único resumo
+    E a mensagem fica como processada

@@ -90,6 +90,8 @@ class Pedido(Base):
 
     # Preenchido quando um pedido confirmado volta a ficar pendente: o prazo de expiração recomeça daqui
     pendente_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Mensagem da fila que gerou o pedido: única, para que reprocessá-la não crie outro (BUG-06)
+    mensagem_id: Mapped[str | None] = mapped_column(String(128), unique=True, index=True)
 
     cliente: Mapped[Cliente] = relationship(back_populates="pedidos")
     itens: Mapped[list["ItemPedido"]] = relationship(

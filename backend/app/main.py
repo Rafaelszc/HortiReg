@@ -27,6 +27,9 @@ async def lifespan(app: FastAPI):
         await conn.run_sync(Base.metadata.create_all)
         # create_all não altera enum já existente; status novo da US-10
         await conn.execute(text("ALTER TYPE statuspedido ADD VALUE IF NOT EXISTS 'EXPIRADO'"))
+        # nem acrescenta coluna a tabela existente; id da mensagem do BUG-06
+        await conn.execute(text("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS mensagem_id VARCHAR(128)"))
+        await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_pedidos_mensagem_id ON pedidos (mensagem_id)"))
     tarefas = [
         asyncio.create_task(expiracao.rodar_periodicamente()),
         asyncio.create_task(fila.rodar_periodicamente(webhook.processar_mensagem)),

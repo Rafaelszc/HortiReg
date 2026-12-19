@@ -1,8 +1,8 @@
 ================================================================================
-                    RELEASE NOTES - HORTIREG v0.1.0
+                    RELEASE NOTES - HORTIREG v1.0.0
 ================================================================================
 Projeto: HortiReg · Gerência de Projetos (UEPB, 2026.2)
-Versão: v0.1.0 (Fechamento da Release 1)
+Versão: v1.0.0 (Fechamento da Release 1)
 Data de Lançamento: 29/10/2026
 Product Owner (R1): Nidlan Hendell | DevOps (R1): Rafael | QA (R1): Julio Araújo
 
@@ -17,13 +17,17 @@ do catálogo de produtos e do painel administrativo.
 2. FUNCIONALIDADES ENTREGUES
 --------------------------------------------------------------------------------
 - Autenticação e Segurança:
-  * Endpoint de login via OAuth2 com emissão de token JWT seguro.
+  * Login do administrador com senha em argon2 e sessão por token JWT (Bearer).
   * Proteção de rotas sensíveis com middleware de autenticação.
   * Tratamento de credenciais inválidas.
 
 - Catálogo de Produtos:
   * Endpoints REST para criação, consulta, listagem e inativação de produtos.
   * Validação de campos de produto (nome, preço, unidade de medida, status).
+
+- Pedido por Texto:
+  * Cliente manda o pedido pelo WhatsApp e recebe o resumo com preço do catálogo.
+  * Mensagem repetida no webhook não gera outro pedido.
 
 - Painel Administrativo Web:
   * Aplicação React (Vite + TypeScript) integrada com o backend FastAPI.
@@ -38,10 +42,18 @@ do catálogo de produtos e do painel administrativo.
 --------------------------------------------------------------------------------
 3. CORREÇÕES DE DEFEITOS (BUGS)
 --------------------------------------------------------------------------------
-- Correção de validação de dados nulos no cadastro de produtos.
-- Ajuste nas configurações de CORS para permitir requisições locais do frontend React.
+Nenhum bug foi registrado na R1 (o Jira não tinha o tipo Bug). Os defeitos que esta nota citava
+(CORS e dados nulos no cadastro) foram retirados: não há bug no Jira nem PR que os registre.
 
 --------------------------------------------------------------------------------
-[MAPEAMENTO / PENDÊNCIAS]:
-- [ ] Associar números oficiais de PRs do GitHub e chaves do Jira nesta nota de lançamento.
+4. RASTREABILIDADE (PRs mesclados em 29/10/2026)
+---
+- US-01 (SCRUM-25): PR #2
+- US-02 (SCRUM-26): PR #3
+- US-03 e US-04 (SCRUM-27, SCRUM-28) e DA-USAB-I2-03 (SCRUM-52): PR #9
+- US-05 (SCRUM-29): PR #4
+- DA-CONF-I2-01 (SCRUM-50): PR #10
+- Estrutura do repositório: PRs #1 e #7
+- Release: PR #11; complemento: PR #12 (a tag v1.0.0 aponta para o merge dele)
+- A US-12 (SCRUM-36, PRs #5 e #6) saiu da release no PR #8 e foi entregue na R2.
 ================================================================================

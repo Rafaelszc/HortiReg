@@ -162,7 +162,7 @@ Critérios da DoD do Jira de cada item após os merges na `develop` (`f450576`).
 | 2 | Itens concluídos atendem à DoD de item | ✅ 4 itens mesclados com revisão, testes, CI verde e aceite |
 | 3 | Não concluídos voltam ao backlog com pendência | ✅ US-13, US-16, SCRUM-54 e SCRUM-61 replanejados para a S5 |
 | 4 | Incremento demonstrado | ✅ Pelos cenários no CI dos PRs mesclados |
-| 5 | Aceite registrado nas issues | ✅ Comentário nas issues SCRUM-41, 83, 84 e 85 |
+| 5 | Aceite registrado nas issues | ⏳ Pendente: o aceite está só nesta ata; as issues SCRUM-41, 83, 84 e 85 têm apenas o comentário "In Review" (conferido em 19/12) |
 | 6 | CI verde na develop | ✅ PR #56 estabilizou o Cypress (Electron) e todos os merges entraram verdes |
 | 7 | Bugs registrados com evidência | ✅ BUG-07 a 09 fechados; BUG-06 (Média) na S5 |
 | 8 | Nenhum bug Alto sem plano | ✅ 0 bugs Altos abertos após merge do #55 |
@@ -196,7 +196,7 @@ Critérios da DoD do Jira de cada item após os merges na `develop` (`f450576`).
 | Corrigir o BUG-07 e escrever `telegram.feature` | Nidlan + Rafael | 03/12/2026 | Parcial (BUG-07 corrigido no PR #55 com CT-64; `telegram.feature` completo ainda pendente) |
 | Decidir se SCRUM-80/81 viram US e voltar para "In Review" até a DoD fechar | Julio | 01/12/2026 | Pendente |
 | Replanejar US-07 e US-09 com divisão de carga diferente | Nidlan + Julio | 01/12/2026 | Parcial (mantidas fora da S4 por priorização da R3) |
-| Registrar o aceite do PO nas issues da R2 | Julio | 01/12/2026 | Parcial (aceite regularizado na S4 para SCRUM-41, 83, 84 e 85) |
+| Registrar o aceite do PO nas issues da R2 | Julio | 01/12/2026 | Parcial (na S4, aceite de SCRUM-41, 83, 84 e 85 registrado na ata; falta comentar nas issues) |
 | Escrever as atas no dia de cada cerimônia | Nidlan | Contínuo | Parcial (ata da S4 preparada pelo PO; consolidada pelo QA em 15/12) |
 | Registrar as métricas da S3 (Q-15) | Nidlan | 01/12/2026 | Concluído (`docs/sm/sprints/sprint-3/metricas.txt`) |
 | Abrir PR até a metade da sprint | Equipe | Contínuo | Não cumprida (PRs abertos em 10/12) |

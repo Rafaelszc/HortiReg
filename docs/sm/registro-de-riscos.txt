@@ -55,7 +55,7 @@ Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 - ITEM DO PLANO DE QUALIDADE: Q-09 (0 descartes em 50 pedidos; 95% resumos em ≤ 10s)
 - ESTRATÉGIA: Mitigar / Prevenir
 - TAREFA NO JIRA: TR-04 (Processamento assíncrono com async/await, limite de concorrência e teste de carga k6).
-- STATUS ATUAL: Planejado (SCRUM-48/SCRUM-59, fim da S5). Sem medição de carga (Q-09). Telegram dobrou os canais de entrada.
+- STATUS ATUAL: Em revisão (PR #84, SCRUM-48/SCRUM-59): controle de concorrência (`LLM_MAX_CONCORRENCIA` com `asyncio.Semaphore`), monitor de tempo de resposta (`GET /monitor/desempenho`), teste de pico automatizado (`test_pico_carga.py`: 50 pedidos, 30% áudio, 0 perdas) e script `k6` (`deploy/carga/pico_feira.js`). Pendente: execução do k6 em homologação com LLM simulada de 3 s.
 
 --------------------------------------------------------------------------------
 [RK-05 - Disponibilidade: Indisponibilidade Prolongada em Deploy ou Falha de Rollback]

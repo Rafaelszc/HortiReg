@@ -77,7 +77,7 @@ CT-30, CT-31 (US-14) e CT-40 a CT-47 (US-19 a US-22) estão Pendentes para a Spr
 | CT | Driver / issue | Verificação | Status | Evidência |
 |---|---|---|---|---|
 | CT-48 | DA-CONF-I1-01 / SCRUM-47 | Script com os 50 áudios de referência | Pendente | O conjunto de referência ainda não existe |
-| CT-49 | DA-DISP-I1-02 / SCRUM-48, RK-04 / SCRUM-59 | k6 no pico (50 pedidos em 10 min) | Planejado (Sprint 5) | R3 (S5) |
+| CT-49 | DA-DISP-I1-02 / SCRUM-48, RK-04 / SCRUM-59 | `test_pico_carga.py` (50 pedidos, 30% áudio, 0 perdas, semáforo LLM e `/monitor/desempenho`) + script k6 `deploy/carga/pico_feira.js` | Em revisão (PR #84) | Automatizado no CI; falta execução do k6 em homologação |
 | CT-50 | DA-USAB-I1-03 / SCRUM-49 | Teste de usabilidade | Manual, pendente | — |
 | CT-51 | DA-CONF-I2-01 / SCRUM-50, RK-02 / SCRUM-57 | `pedido.feature` "Webhook reenviado não gera pedido duplicado" e `test_duplicidade_carga.py` (1.000 mensagens, 20% reenviadas) | Passou (CI) | 0 duplicados; PR #15; [run 43144352377](https://github.com/Rafaelszc/HortiReg/actions/runs/43144352377) |
 | CT-52 | DA-DISP-I2-02 / SCRUM-51 | `deploy/ensaio-rollback.sh`: deploy normal + deploy com falha injetada (banco inacessível) na homologação local | Passou (CI) | PR #30 em revisão. Local: 2,5 s fora do ar, rollback em 41,8 s; CI [run 45691331085](https://github.com/Rafaelszc/HortiReg/actions/runs/45691331085): 1,5 s e 32,4 s. Registro: `docs/releases/release-2/deploys-homologacao.csv` |

@@ -1,6 +1,8 @@
 import asyncio
 import logging
+import math
 import time
+from collections import deque
 from weakref import WeakKeyDictionary
 
 from google import genai
@@ -49,6 +51,45 @@ qual é o produto ou o preço, deixe o campo vazio."""
 
 _client: genai.Client | None = None
 _semaforos: WeakKeyDictionary[asyncio.AbstractEventLoop, tuple[int, asyncio.Semaphore]] = WeakKeyDictionary()
+SLA_LATENCIA_MS = 10_000.0  # DA-DISP-I1-02 / RK-04: 95% dos resumos em até 10 s
+_latencias_ms: deque[float] = deque(maxlen=200)
+
+
+def registrar_latencia(duracao_ms: float) -> None:
+    """Registra o tempo de resposta da LLM na janela recente e alerta se passar do SLA (RK-04)."""
+    _latencias_ms.append(duracao_ms)
+    if duracao_ms > SLA_LATENCIA_MS:
+        log.warning("Latência da LLM acima do SLA (%.0fms > %.0fms)", duracao_ms, SLA_LATENCIA_MS)
+
+
+def limpar_metricas() -> None:
+    """Limpa a janela de latências em memória (uso em testes)."""
+    _latencias_ms.clear()
+
+
+def metricas_desempenho() -> dict:
+    """Resumo da janela recente de tempos de resposta da LLM (monitor de desempenho RK-04)."""
+    valores = sorted(_latencias_ms)
+    if not valores:
+        return {
+            "amostras": 0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "max_ms": 0.0,
+            "acima_sla": 0,
+            "sla_ms": SLA_LATENCIA_MS,
+            "limite_concorrencia": settings.llm_max_concorrencia,
+        }
+    n = len(valores)
+    return {
+        "amostras": n,
+        "p50_ms": round(valores[math.ceil(0.50 * n) - 1], 1),
+        "p95_ms": round(valores[math.ceil(0.95 * n) - 1], 1),
+        "max_ms": round(valores[-1], 1),
+        "acima_sla": sum(1 for v in valores if v > SLA_LATENCIA_MS),
+        "sla_ms": SLA_LATENCIA_MS,
+        "limite_concorrencia": settings.llm_max_concorrencia,
+    }
 
 
 def _obter_semaforo() -> asyncio.Semaphore:
@@ -116,6 +157,7 @@ async def _gerar(prompt: str, formato: type, texto: str | None, audio: bytes | N
                     ),
                 )
             duracao_ms = (time.perf_counter() - inicio) * 1000
+            registrar_latencia(duracao_ms)
             log.info("Gemini (%s) respondeu em %.0fms", modelo, duracao_ms)
             return resposta.parsed or formato()
         except errors.APIError as exc:

@@ -9,6 +9,7 @@ import pytest
 from sqlalchemy import func, select
 
 from app.config import settings
+from app.database import engine
 from app.models import MensagemRecebida, Pedido, StatusMensagem
 from app.routers import webhook
 from app.schemas.pedido import ItemExtraido, PedidoExtraido
@@ -48,16 +49,20 @@ def test_pico_cinquenta_pedidos_sem_descarte_e_dentro_do_prazo(
     ]
 
     async def _executar_pico() -> None:
-        ids_e_tels: list[tuple[str, str]] = []
-        for evento in eventos:
-            data = evento["data"]
-            tel = data["key"]["remoteJid"].split("@")[0]
-            recebidos_em[tel] = time.perf_counter()
-            msg_id = await fila.registrar(tel, data)
-            assert msg_id is not None
-            ids_e_tels.append((msg_id, tel))
+        try:
+            ids_e_tels: list[tuple[str, str]] = []
+            for evento in eventos:
+                data = evento["data"]
+                tel = data["key"]["remoteJid"].split("@")[0]
+                recebidos_em[tel] = time.perf_counter()
+                msg_id = await fila.registrar(tel, data)
+                assert msg_id is not None
+                ids_e_tels.append((msg_id, tel))
 
-        await asyncio.gather(*(fila.processar(msg_id, webhook.processar_mensagem) for msg_id, _ in ids_e_tels))
+            await asyncio.gather(*(fila.processar(msg_id, webhook.processar_mensagem) for msg_id, _ in ids_e_tels))
+        finally:
+            # Fecha o pool vinculado a este loop temporário para não contaminar os testes seguintes
+            await engine.dispose()
 
     asyncio.run(_executar_pico())
 
@@ -118,3 +123,23 @@ def test_semaforo_limita_concorrencia_da_llm(monkeypatch):
     assert len(resultados) == total_chamadas
     assert all(len(r.itens) == 1 for r in resultados)
     assert 1 <= pico_simultaneo <= limite
+
+
+@pytest.mark.regressao
+@pytest.mark.disponibilidade
+def test_monitor_tempo_de_resposta_e_alerta_sla(client, token, caplog):
+    """Monitor de desempenho calcula p50/p95/max e alerta quando uma resposta passa de 10 s (RK-04)."""
+    llm.limpar_metricas()
+    for ms in (800.0, 1200.0, 2500.0, 3100.0, 11500.0):
+        llm.registrar_latencia(ms)
+
+    r = client.get("/monitor/desempenho", headers=token)
+    assert r.status_code == 200
+    dados = r.json()
+    assert dados["amostras"] == 5
+    assert dados["p50_ms"] == 2500.0
+    assert dados["p95_ms"] == 11500.0
+    assert dados["max_ms"] == 11500.0
+    assert dados["acima_sla"] == 1
+    assert any("Latência da LLM acima do SLA" in rec.getMessage() for rec in caplog.records)
+    llm.limpar_metricas()

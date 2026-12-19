@@ -7,7 +7,7 @@ export class ApiError extends Error {
   }
 }
 
-async function pedir<T>(url: string, init: RequestInit = {}, token?: string): Promise<T> {
+async function requisitar(url: string, init: RequestInit = {}, token?: string): Promise<Response> {
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
   if (init.body) headers.set("Content-Type", "application/json");
@@ -17,12 +17,17 @@ async function pedir<T>(url: string, init: RequestInit = {}, token?: string): Pr
   } catch {
     throw new ApiError(0, "Sem conexão com o servidor. Verifique a internet e tente de novo.");
   }
-  const corpo = await r.json().catch(() => ({}));
   if (!r.ok) {
+    const corpo = await r.json().catch(() => ({}));
     const detalhe = typeof corpo.detail === "string" ? corpo.detail : "Algo deu errado. Tente de novo.";
     throw new ApiError(r.status, detalhe);
   }
-  return corpo as T;
+  return r;
+}
+
+async function pedir<T>(url: string, init: RequestInit = {}, token?: string): Promise<T> {
+  const r = await requisitar(url, init, token);
+  return (await r.json().catch(() => ({}))) as T;
 }
 
 export async function login(loginName: string, senha: string): Promise<string> {
@@ -45,6 +50,12 @@ export function expiracao(token: string): number | null {
   } catch {
     return null;
   }
+}
+
+export type Canal = { canal: string; conectado: boolean; alerta: boolean; mensagem: string | null };
+
+export function situacaoCanais(token: string) {
+  return pedir<Canal[]>("/monitor/canais", {}, token);
 }
 
 export type Produto = { id: number; nome: string; unidade: string; preco: number; ativo: boolean };
@@ -84,6 +95,8 @@ export type PedidoDoDia = {
   cliente: string;
   telefone: string;
   endereco: string | null;
+  // US-17: resultado da geocodificação do endereço
+  endereco_status?: "PRONTO_PARA_ROTA" | "A_CORRIGIR" | "PENDENTE";
   itens: { nome: string; quantidade: number; unidade: string }[];
   valor: number;
   status: StatusPedido;
@@ -92,6 +105,27 @@ export type PedidoDoDia = {
 
 export function listarPedidosDoDia(token: string) {
   return pedir<PedidoDoDia[]>("/pedidos/dia", {}, token);
+}
+
+export type FiltrosHistorico = { de: string; ate: string; cliente: string; status: string };
+
+export function historicoPedidos(token: string, filtros: FiltrosHistorico) {
+  const query = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v)).toString();
+  return pedir<PedidoDoDia[]>(`/pedidos/historico${query ? `?${query}` : ""}`, {}, token);
+}
+
+export type LinhaSeparacao = { produto: string; unidade: string; total: number };
+
+export function relatorioSeparacao(token: string) {
+  return pedir<LinhaSeparacao[]>("/pedidos/separacao", {}, token);
+}
+
+export async function baixarRelatorioPdf(token: string) {
+  return (await requisitar("/pedidos/separacao/pdf", {}, token)).blob();
+}
+
+export function enviarRelatorioWhatsapp(token: string) {
+  return pedir<{ enviados: number }>("/pedidos/separacao/whatsapp", { method: "POST" }, token);
 }
 
 export function atualizarProduto(token: string, id: number, dados: { preco?: number; ativo?: boolean }) {

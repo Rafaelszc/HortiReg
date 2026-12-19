@@ -60,6 +60,21 @@ class Produto(Base):
     ativo: Mapped[bool] = mapped_column(default=True)
 
 
+class AlteracaoCatalogo(Base):
+    """Alteração de catálogo pedida por mensagem, aguardando o "sim" do admin (US-18). No máximo uma por autor."""
+
+    __tablename__ = "alteracoes_catalogo"
+
+    autor: Mapped[str] = mapped_column(String(32), primary_key=True)  # telefone ou "tg:<chat_id>"
+    acao: Mapped[str] = mapped_column(String(20))
+    produto_id: Mapped[int | None] = mapped_column(ForeignKey("produtos.id"))
+    nome: Mapped[str] = mapped_column(String(120))
+    unidade: Mapped[str] = mapped_column(String(20))
+    preco: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    descricao: Mapped[str] = mapped_column(String(300))  # repetida ao admin antes e depois de aplicar
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class Pedido(Base):
     __tablename__ = "pedidos"
 
@@ -69,7 +84,12 @@ class Pedido(Base):
         Enum(StatusPedido), default=StatusPedido.AGUARDANDO_CONFIRMACAO
     )
     observacao: Mapped[str | None] = mapped_column(String(500))
+    # Cópia do endereço do cliente no momento da confirmação: trocar o endereço depois não muda o pedido
+    endereco: Mapped[str | None] = mapped_column(String(255))
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    # Preenchido quando um pedido confirmado volta a ficar pendente: o prazo de expiração recomeça daqui
+    pendente_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     cliente: Mapped[Cliente] = relationship(back_populates="pedidos")
     itens: Mapped[list["ItemPedido"]] = relationship(
@@ -90,6 +110,25 @@ class ItemPedido(Base):
     preco_unitario: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
 
     pedido: Mapped[Pedido] = relationship(back_populates="itens")
+
+
+class StatusGeo(str, enum.Enum):
+    OK = "OK"
+    NAO_ENCONTRADO = "NAO_ENCONTRADO"
+    AMBIGUO = "AMBIGUO"
+
+
+class EnderecoGeo(Base):
+    """Resultado da geocodificação por endereço normalizado (US-17). Também é o cache: a mesma chave não é
+    consultada de novo. Tabela própria porque create_all não altera tabelas existentes."""
+
+    __tablename__ = "enderecos_geo"
+
+    chave: Mapped[str] = mapped_column(String(255), primary_key=True)
+    status: Mapped[StatusGeo] = mapped_column(Enum(StatusGeo))
+    latitude: Mapped[float | None]
+    longitude: Mapped[float | None]
+    consultado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class StatusMensagem(str, enum.Enum):

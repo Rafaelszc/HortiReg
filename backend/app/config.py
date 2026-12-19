@@ -59,11 +59,30 @@ class Settings(BaseSettings):
     # Reserva da mensagem enquanto alguém a processa (evita dois processamentos simultâneos)
     fila_reserva_segundos: float = 120
 
+    # Geocodificação dos endereços (US-17): Nominatim/OpenStreetMap, 1 req/s e User-Agent obrigatórios
+    geocoder_ativo: bool = True
+    geocoder_url: str = "https://nominatim.openstreetmap.org"
+    geocoder_user_agent: str = "HortiReg/2.0 (trabalho academico UEPB)"
+    geocoder_cidade_padrao: str = "Campina Grande, PB"
+    geocoder_timeout_segundos: float = 10
+    geocoder_ambiguo_km: float = 1.0  # resultados mais distantes que isso entre si = endereço ambíguo
+
+    # Monitor das sessões (DA-DISP-I3-02): detecção em até 2 min e alerta em até 5 min após a queda
+    monitor_intervalo_segundos: float = 30
+    monitor_alerta_segundos: float = 210  # somado ao intervalo e à atualização do painel, fica abaixo de 5 min
+    monitor_reiniciar_segundos: float = 90  # tempo preso em "connecting" antes de reiniciar a instância
+
+    # Resposta ao cliente que falha ao sair (RK-09): total de tentativas e espera (cresce a cada uma)
+    envio_tentativas: int = 3
+    envio_espera_segundos: float = 1
+
     # Token do webhook (SCRUM: segurança). Vazio = webhook aberto; defina em qualquer ambiente exposto.
     webhook_token: str = ""
 
     # Admins (lista separada por vírgula)
     admin_numbers: str = ""
+    # chat_id do Telegram dos administradores (lista separada por vírgula), para o catálogo por mensagem (US-18)
+    telegram_admin_ids: str = ""
 
     # Painel: sessão do administrador
     jwt_secret: str
@@ -83,6 +102,10 @@ class Settings(BaseSettings):
     @property
     def alerta_telegram_chats(self) -> list[str]:
         return [c.strip() for c in self.alerta_telegram_chat_ids.split(",") if c.strip()]
+
+    @property
+    def telegram_admin_list(self) -> list[str]:
+        return [n.strip() for n in self.telegram_admin_ids.split(",") if n.strip()]
 
 
 settings = Settings()

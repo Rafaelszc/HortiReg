@@ -69,6 +69,11 @@ export default function PedidosDoDia({ token, onExpirada }: Props) {
                 <p className="pedido-obs" data-cy="pedido-endereco">
                   {p.endereco ?? "Endereço não informado"}
                 </p>
+                {p.endereco_status === "A_CORRIGIR" && (
+                  <span className="selo selo-cancelado" data-cy="pedido-endereco-status">
+                    Endereço a corrigir
+                  </span>
+                )}
               </div>
               <div className="pedido-meta">
                 <span className={`selo selo-${p.status === "AGUARDANDO_CONFIRMACAO" ? "aguardando" : p.status.toLowerCase()}`} data-cy="pedido-status">

@@ -2,8 +2,8 @@
                 REGISTRO DE RISCOS DO PROJETO - HORTIREG (SGV-WA)
 ================================================================================
 Projeto: HortiReg (SGV-WA) – Vendas e logística de hortifrúti via WhatsApp
-Scrum Master da Release 2: Nidlan Hendell | QA: Rafael | PO: Julio
-Data: 12/11/2026 (Versão 1.2)
+Release 3: SM Julio Araújo | QA Nidlan Hendell | PO e DevOps Rafael
+Data: 10/12/2026 (Versão 1.3, revisado após a Review da Sprint 4)
 Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 
 --------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 - ITEM DO PLANO DE QUALIDADE: Q-09 (0 descartes em 50 pedidos; 95% resumos em ≤ 10s)
 - ESTRATÉGIA: Mitigar / Prevenir
 - TAREFA NO JIRA: TR-04 (Processamento assíncrono com async/await, limite de concorrência e teste de carga k6).
-- STATUS ATUAL: Planejado para a Release 3.
+- STATUS ATUAL: Planejado (SCRUM-48/SCRUM-59, fim da S5). Sem medição de carga (Q-09). Telegram dobrou os canais de entrada.
 
 --------------------------------------------------------------------------------
 [RK-05 - Disponibilidade: Indisponibilidade Prolongada em Deploy ou Falha de Rollback]
@@ -67,7 +67,7 @@ Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 - ITEM DO PLANO DE QUALIDADE: Q-10 (Downtime ≤ 60s por deploy; rollback ≤ 2 min)
 - ESTRATÉGIA: Mitigar / Prevenir
 - TAREFA NO JIRA: TR-05 (Pipeline automatizado com healthcheck e rollback ensaiado em homologação).
-- STATUS ATUAL: Mitigação implementada (25/11, PR #30): homologação local com deploy versionado, healthcheck e rollback automático (deploy/). Ensaio aprovado: 2,5 s fora do ar no deploy normal e rollback em 41,8 s (CI: 1,5 s e 32,4 s). Falta: merge, aceite do PO e servidor acessível pela equipe.
+- STATUS ATUAL: Mitigado (PR #30 mesclado em 26/11). Pendente: servidor acessível pela equipe. SCRUM-60 na S6.
 
 --------------------------------------------------------------------------------
 [RK-06 - Disponibilidade: Queda Silenciosa da Sessão do WhatsApp na Evolution API]
@@ -79,7 +79,7 @@ Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 - ITEM DO PLANO DE QUALIDADE: Q-09 (Detecção da queda em ≤ 2 min; reconexão ≤ 5 min)
 - ESTRATÉGIA: Evitar
 - TAREFA NO JIRA: TR-06 (Healthcheck periódico da sessão a cada 1 min, reconexão automática e alerta).
-- STATUS ATUAL: Planejado para a Release 3.
+- STATUS ATUAL: Em tratamento, sem entrega na S4. Escopo ampliado ao Telegram (SCRUM-54 do Júlio em desenvolvimento; SCRUM-61 do Nidlan sem PR). Exposição mantida em 15. Ação: unificar SCRUM-54 e SCRUM-61 na Planning da S5.
 
 --------------------------------------------------------------------------------
 [RK-07 - Usabilidade: Desistência de Clientes Novos por Falta de Instrução no WhatsApp]
@@ -115,5 +115,62 @@ Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 - ITEM DO PLANO DE QUALIDADE: Q-12 (100% dos fluxos de exceção tratados com exemplos claros)
 - ESTRATÉGIA: Mitigar / Prevenir
 - TAREFA NO JIRA: TR-09 (Catálogo de mensagens amigáveis e automação de cenários @excecao).
-- STATUS ATUAL: Áudio 7 de 7 cenários tratados com sucesso (CT-14a a CT-14g); texto pendente na falha da IA (BUG-03).
-================================================================================
+- STATUS ATUAL: Áudio 7 de 7 e texto 2 de 2 tratados (BUG-03 corrigido na R2). Geocodificação (US-17): endereço não encontrado ou ambíguo gera pedido de esclarecimento; serviço fora do ar não acusa o cliente (fica "pendente").
+=============================================================================
+
+---
+2. RISCOS NOVOS (REVIEW DA SPRINT 4, 10/12/2026)
+---
+
+[RK-10 - Processo: Capacidade comprometida muito acima da velocity]
+- ID DO RISCO: RK-10
+- ATRIBUTO: Previsibilidade (Q-15)
+- RESPONSÁVEL: Julio (SM) e Rafael (PO)
+- EXPOSIÇÃO / GRAVIDADE: 16 (Probabilidade Alta x Impacto Alto)
+- EVIDÊNCIA: velocity 21 → 16 → 10 → 0 SP mesclados na S4 (29 SP comprometidos). Primeiro PR da S4 aberto no último dia.
+- ESTRATÉGIA: Mitigar
+- PROVIDÊNCIA: S5 com no máximo 15 SP; daily do meio da sprint verifica quem ainda não abriu PR; priorizar o trabalho começado.
+- STATUS ATUAL: Aberto.
+
+---
+[RK-11 - Disponibilidade do processo: CI quebrado por mudança externa no runner]
+- ID DO RISCO: RK-11
+- ATRIBUTO: Confiabilidade do pipeline (Q-05)
+- RESPONSÁVEL: Rafael (DevOps)
+- EXPOSIÇÃO / GRAVIDADE: 9 (Probabilidade Média x Impacto Médio)
+- EVIDÊNCIA: desde 27/11, o job do Cypress falhava em todo PR com `Error: * is not a valid URL` (Chrome 158 no `ubuntu-latest` + Cypress 16.2.1). Ninguém percebeu até 10/12.
+- ESTRATÉGIA: Mitigar
+- PROVIDÊNCIA: Cypress roda no Electron embutido (PR #56); Dependabot mensal e agrupado (#57) para atualizar o Cypress com revisão; DevOps confere o CI dos PRs abertos em cada daily.
+- STATUS ATUAL: Mitigado após o merge do #56.
+
+---
+[RK-12 - Privacidade (LGPD) e dependência externa: endereço enviado ao Nominatim/OSM]
+- ID DO RISCO: RK-12
+- ATRIBUTO: Segurança / Disponibilidade
+- RESPONSÁVEL: Rafael
+- EXPOSIÇÃO / GRAVIDADE: 6 (Probabilidade Baixa x Impacto Médio)
+- EVIDÊNCIA: a US-17 manda o endereço do pedido a um serviço público de terceiro (limite de 1 req/s e sem SLA).
+- ESTRATÉGIA: Aceitar com mitigação
+- PROVIDÊNCIA: só o endereço é enviado, sem nome nem telefone; nada vai para o log; cache por endereço evita repetir a consulta; serviço fora do ar deixa o pedido "pendente", sem bloquear a confirmação; `GEOCODER_ATIVO=false` desliga o envio. Registrado no README.
+- STATUS ATUAL: Aceito (documentado no PR #58).
+
+---
+[RK-13 - Dependência entre itens: rotas (US-16, US-19, US-20) sem dono definido]
+- ID DO RISCO: RK-13
+- ATRIBUTO: Escopo da R3/R4
+- RESPONSÁVEL: Rafael (PO)
+- EXPOSIÇÃO / GRAVIDADE: 12 (Probabilidade Média x Impacto Alto)
+- EVIDÊNCIA: a US-16 (pré-requisito da rota) não foi iniciada na S4. A US-17, que ela usa, já está pronta (`endereco_status`). US-19 e US-20 dependem das duas.
+- ESTRATÉGIA: Mitigar
+- PROVIDÊNCIA: decidir na Planning da S5 quem leva a US-16; sem ela, a R4 (rota) não começa.
+- STATUS ATUAL: Aberto (decisão pendente).
+
+---
+[RK-14 - Segurança: webhook do Telegram aceitava update forjado (BUG-07)]
+- ID DO RISCO: RK-14
+- ATRIBUTO: Segurança (Q-02)
+- RESPONSÁVEL: Rafael
+- EXPOSIÇÃO / GRAVIDADE: 16 → 2 após a correção
+- PROVIDÊNCIA: PR #55 (503 sem secret, API não sobe com URL sem secret, CT-64).
+- STATUS ATUAL: Mitigado após o merge do #55. Ambientes com `TELEGRAM_WEBHOOK_URL` precisam de `TELEGRAM_WEBHOOK_SECRET`.
+===

@@ -10,6 +10,7 @@ const hora = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digi
 const STATUS: Record<string, string> = {
   AGUARDANDO_CONFIRMACAO: "Aguardando",
   CONFIRMADO: "Confirmado",
+  SAIU_PARA_ENTREGA: "Saiu para entrega",
   CANCELADO: "Cancelado",
   ENTREGUE: "Entregue",
   EXPIRADO: "Expirado",

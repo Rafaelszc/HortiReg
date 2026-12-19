@@ -15,6 +15,7 @@ Sobe Postgres, API e painel com imagens marcadas pela versão. Evolution e Gemin
 - Medição: um monitor consulta o `/health` e o painel a cada 0,5 s durante o deploy (fora do ar = qualquer um sem resposta). Cada execução vira uma linha em `deploy/registro-deploys.csv` (data, versão, anterior, falha injetada, resultado, segundos fora do ar, segundos até o rollback).
 - CI: `.github/workflows/deploy-homologacao.yml` roda o ensaio em PR e push na `develop`/`main` e publica o registro como artefato.
 - Derrubar: `VERSAO=x docker compose -f deploy/docker-compose.homologacao.yml --env-file deploy/homologacao.env down` (com `-v` apaga o banco).
+- Voltar para versão anterior à US-15 com pedido já marcado "saiu para entrega": ela não conhece o status, e `/pedidos` responde 500 (o `/health` continua ok). Antes de voltar, rode no banco: `UPDATE pedidos SET status = 'CONFIRMADO' WHERE status = 'SAIU_PARA_ENTREGA';`. Esses pedidos voltam a aparecer como confirmados.
 
 ## Teste de carga no pico pré-feira (CT-49 / DA-DISP-I1-02 / RK-04)
 

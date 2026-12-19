@@ -69,6 +69,11 @@ class Settings(BaseSettings):
     envio_tentativas: int = 3
     envio_espera_segundos: float = 1
 
+    # Aviso de status ao cliente (US-15): reenvios após o primeiro envio e espera antes de cada um (dobra a cada falha).
+    # 1 + 2 + 4 min cobrem a reconexão automática do canal (DA-DISP-I3-02)
+    notificacao_reenvios: int = 3
+    notificacao_espera_segundos: float = 60
+
     # Token do webhook (SCRUM: segurança). Vazio = webhook aberto; defina em qualquer ambiente exposto.
     webhook_token: str = ""
 

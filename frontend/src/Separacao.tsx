@@ -48,7 +48,7 @@ export default function Separacao({ token, onExpirada }: Props) {
   const enviar = () =>
     exportar(async () => {
       await enviarRelatorioWhatsapp(token);
-      return "Relatório enviado ao seu WhatsApp.";
+      return "Relatório enviado aos administradores.";
     });
 
   useEffect(() => {

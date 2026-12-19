@@ -30,6 +30,7 @@ from app.services import (
     geocodificacao,
     llm,
     mensagens_erro,
+    relatorio_diario,
     telegram,
 )
 from app.services.estados import EstadoConversa
@@ -85,6 +86,8 @@ MSG_OPCOES = (
     "(ou envie mais itens por texto ou áudio para adicionar ao pedido)."
 )
 EXEMPLO = 'Exemplo: "quero 2 kg de tomate e 1 caixa de banana".'
+MSG_RELATORIO_SO_ADMIN = "Este comando é só para administradores."
+
 MSG_BOAS_VINDAS = (
     "Olá! Bem-vindo ao {nome} (@{username}) 🥬🍅\n"
     "Envie seu pedido por texto ou áudio que eu monto o resumo para você confirmar.\n"
@@ -275,6 +278,14 @@ async def _processar_mensagem(message: dict, update_id: int | None) -> None:
                 MSG_BOAS_VINDAS.format(nome=settings.telegram_bot_name, username=settings.telegram_bot_username),
                 reply_markup=TECLADO_MENU,
             )
+            return
+
+        if comando == "/relatorio":
+            if str(chat_id) not in settings.telegram_admin_list:
+                await telegram.enviar_texto(chat_id, MSG_RELATORIO_SO_ADMIN)
+                return
+            texto_relatorio = await relatorio_diario.texto_do_dia(session)
+            await telegram.enviar_texto(chat_id, relatorio_diario.para_telegram(texto_relatorio))
             return
 
         if comando == "/pedido":

@@ -79,6 +79,8 @@ class Settings(BaseSettings):
     admin_numbers: str = ""
     # chat_id do Telegram dos administradores (lista separada por vírgula), para o catálogo por mensagem (US-18)
     telegram_admin_ids: str = ""
+    # Envio automático diário do relatório de separação aos admins, "HH:MM" no fuso do painel; vazio = desligado
+    relatorio_diario_hora: str = ""
 
     # Painel: sessão do administrador
     jwt_secret: str

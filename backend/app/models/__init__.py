@@ -11,10 +11,16 @@ from app.database import Base
 class StatusPedido(str, enum.Enum):
     AGUARDANDO_CONFIRMACAO = "AGUARDANDO_CONFIRMACAO"
     CONFIRMADO = "CONFIRMADO"
+    CARREGADO_NO_TURNO = "CARREGADO_NO_TURNO"
     SAIU_PARA_ENTREGA = "SAIU_PARA_ENTREGA"
     CANCELADO = "CANCELADO"
     ENTREGUE = "ENTREGUE"
     EXPIRADO = "EXPIRADO"
+
+
+class TurnoEntrega(str, enum.Enum):
+    MANHA = "MANHA"
+    TARDE = "TARDE"
 
 
 class Admin(Base):
@@ -91,6 +97,8 @@ class Pedido(Base):
 
     # Preenchido quando um pedido confirmado volta a ficar pendente: o prazo de expiração recomeça daqui
     pendente_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Turno de entrega escolhido pelo feirante ao carregar o veículo (US-16): MANHA | TARDE
+    turno: Mapped[str | None] = mapped_column(String(20))
     # Mensagem da fila que gerou o pedido: única, para que reprocessá-la não crie outro (BUG-06)
     mensagem_id: Mapped[str | None] = mapped_column(String(128), unique=True, index=True)
 

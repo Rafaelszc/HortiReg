@@ -11,6 +11,7 @@ const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 const ROTULO_STATUS: Record<StatusPedido, string> = {
   AGUARDANDO_CONFIRMACAO: "Aguardando confirmação",
   CONFIRMADO: "Confirmado",
+  CARREGADO_NO_TURNO: "Carregado no turno",
   SAIU_PARA_ENTREGA: "Saiu para entrega",
   CANCELADO: "Cancelado",
   ENTREGUE: "Entregue",

@@ -7,10 +7,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_session
-from app.models import Pedido, StatusPedido
+from app.models import Pedido, StatusPedido, TurnoEntrega
 from app.routers.auth import get_current_admin
-from app.schemas.pedido import MudancaStatus
-from app.services import exportacao, geocodificacao, historico, notificacao, pedidos_dia, relatorio_diario, separacao
+from app.schemas.pedido import MudancaStatus, SelecaoTurno
+from app.services import (
+    exportacao,
+    geocodificacao,
+    historico,
+    notificacao,
+    pedidos_dia,
+    relatorio_diario,
+    separacao,
+    turno,
+)
 
 log = logging.getLogger("sgv.pedidos")
 
@@ -35,6 +44,7 @@ async def listar(session: AsyncSession = Depends(get_session)):
         {
             "id": p.id,
             "status": p.status,
+            "turno": p.turno,
             "cliente": (p.cliente.nome or p.cliente.telefone) if p.cliente else "Cliente",
             "observacao": p.observacao,
             "criado_em": p.criado_em.isoformat() if p.criado_em else None,
@@ -73,17 +83,42 @@ async def mudar_status(
 
 @router.get("/dia")
 async def pedidos_do_dia(session: AsyncSession = Depends(get_session)):
-    """Pedidos CONFIRMADOS feitos hoje, no fuso da feira (US-12)."""
+    """Pedidos CONFIRMADOS e CARREGADO_NO_TURNO feitos hoje, no fuso da feira (US-12, US-16)."""
     inicio, fim = pedidos_dia.intervalo_de_hoje()
+    status_dia = (StatusPedido.CONFIRMADO, StatusPedido.CARREGADO_NO_TURNO)
     result = await session.scalars(
         select(Pedido)
         .options(selectinload(Pedido.cliente))
-        .where(Pedido.status == StatusPedido.CONFIRMADO, Pedido.criado_em >= inicio, Pedido.criado_em < fim)
+        .where(Pedido.status.in_(status_dia), Pedido.criado_em >= inicio, Pedido.criado_em < fim)
         .order_by(Pedido.criado_em)
     )
     pedidos = list(result)
-    status = await geocodificacao.status_de(session, [p.endereco for p in pedidos])
-    return [pedidos_dia.resumo(p) | {"endereco_status": status[p.endereco]} for p in pedidos]
+    status_geo = await geocodificacao.status_de(session, [p.endereco for p in pedidos])
+    return [pedidos_dia.resumo(p) | {"endereco_status": status_geo[p.endereco]} for p in pedidos]
+
+
+@router.get("/turno")
+async def listar_pedidos_do_turno(
+    turno_entrega: TurnoEntrega | None = Query(None, alias="turno"),
+    session: AsyncSession = Depends(get_session),
+):
+    """Pedidos carregados no turno de entrega hoje, filtrável por MANHA ou TARDE (US-16)."""
+    pedidos = await turno.listar_turno(session, turno_entrega)
+    status_geo = await geocodificacao.status_de(session, [p.endereco for p in pedidos])
+    return [pedidos_dia.resumo(p) | {"endereco_status": status_geo[p.endereco]} for p in pedidos]
+
+
+@router.post("/turno")
+async def carregar_no_turno(dados: SelecaoTurno, session: AsyncSession = Depends(get_session)):
+    """Seleciona pedidos confirmados com endereço validado para o turno de entrega (US-16)."""
+    try:
+        pedidos = await turno.selecionar_pedidos(session, dados.pedido_ids, dados.turno)
+    except turno.PedidoNaoEncontrado as erro:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(erro)) from None
+    except (turno.SelecaoInvalida, turno.EnderecoNaoValidado) as erro:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(erro)) from None
+    status_geo = await geocodificacao.status_de(session, [p.endereco for p in pedidos])
+    return [pedidos_dia.resumo(p) | {"endereco_status": status_geo[p.endereco]} for p in pedidos]
 
 
 @router.get("/historico")

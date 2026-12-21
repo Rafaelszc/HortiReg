@@ -17,4 +17,16 @@ Sobe Postgres, API e painel com imagens marcadas pela versão. Evolution e Gemin
 - Derrubar: `VERSAO=x docker compose -f deploy/docker-compose.homologacao.yml --env-file deploy/homologacao.env down` (com `-v` apaga o banco).
 - Voltar para versão anterior à US-15 com pedido já marcado "saiu para entrega": ela não conhece o status, e `/pedidos` responde 500 (o `/health` continua ok). Antes de voltar, rode no banco: `UPDATE pedidos SET status = 'CONFIRMADO' WHERE status = 'SAIU_PARA_ENTREGA';`. Esses pedidos voltam a aparecer como confirmados.
 
+## Teste de carga no pico pré-feira (CT-49 / DA-DISP-I1-02 / RK-04)
+
+Script `k6` em [`deploy/carga/pico_feira.js`](carga/pico_feira.js): dispara **50 pedidos em 10 minutos** (70% texto, 30% áudio) exigindo **0 mensagens descartadas** e **p95 < 10 s**.
+
+```bash
+# Execução oficial (50 pedidos em 10 min contra homologação em :8001)
+BASE_URL=http://127.0.0.1:8001 WEBHOOK_TOKEN=<token> k6 run deploy/carga/pico_feira.js
+
+# Ensaio rápido de validação (ex.: 10 pedidos em 1 min)
+BASE_URL=http://127.0.0.1:8001 RATE_POR_MIN=10 DURACAO=1m k6 run deploy/carga/pico_feira.js
+```
+
 Limitação: o ambiente não é acessível pela equipe nem monitorado fora do deploy (Q-09 continua sem medição).

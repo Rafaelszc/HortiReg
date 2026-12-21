@@ -29,5 +29,6 @@ def resumo(pedido: Pedido) -> dict:
         ],
         "valor": float(valor),
         "status": pedido.status,
+        "turno": pedido.turno,
         "criado_em": pedido.criado_em.isoformat(),
     }

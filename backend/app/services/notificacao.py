@@ -25,6 +25,7 @@ MENSAGENS = {StatusPedido.SAIU_PARA_ENTREGA: "🚚 Seu pedido #{id} saiu para en
 ROTULOS = {
     StatusPedido.AGUARDANDO_CONFIRMACAO: "aguardando confirmação",
     StatusPedido.CONFIRMADO: "confirmado",
+    StatusPedido.CARREGADO_NO_TURNO: "carregado no turno",
     StatusPedido.SAIU_PARA_ENTREGA: "em rota de entrega",
     StatusPedido.CANCELADO: "cancelado",
     StatusPedido.ENTREGUE: "entregue",

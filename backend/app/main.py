@@ -25,10 +25,12 @@ async def lifespan(app: FastAPI):
     # Cria as tabelas se não existirem. (Mais tarde: trocar por migrações com Alembic.)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # create_all não altera enum já existente; status novos da US-15 e da US-10
+        # create_all não altera enum nem tabela já existentes; status novos da US-10, US-15 e US-16
+        await conn.execute(text("ALTER TYPE statuspedido ADD VALUE IF NOT EXISTS 'CARREGADO_NO_TURNO'"))
         await conn.execute(text("ALTER TYPE statuspedido ADD VALUE IF NOT EXISTS 'SAIU_PARA_ENTREGA'"))
         await conn.execute(text("ALTER TYPE statuspedido ADD VALUE IF NOT EXISTS 'EXPIRADO'"))
-        # nem acrescenta coluna a tabela existente; id da mensagem do BUG-06
+        # nem acrescenta colunas a tabela existente; turno da US-16 e id da mensagem do BUG-06
+        await conn.execute(text("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS turno VARCHAR(20)"))
         await conn.execute(text("ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS mensagem_id VARCHAR(128)"))
         await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_pedidos_mensagem_id ON pedidos (mensagem_id)"))
     tarefas = [

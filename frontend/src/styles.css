@@ -1121,3 +1121,46 @@ details[open] .pedido-seta {
   gap: 12px;
   margin-bottom: 16px;
 }
+
+/* Seleção de pedidos para turno de entrega (US-16) */
+.selo-carregado_no_turno {
+  background: var(--folha);
+  color: var(--sobre-folha);
+}
+
+.barra-turno {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+
+.barra-turno select {
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+
+.pedido-selecao {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pedido-selecao input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+
+.pedido-selecao input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}

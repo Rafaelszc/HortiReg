@@ -158,6 +158,20 @@ def test_comando_start_boas_vindas(client, telegram_fake):
     assert "@HortRegBot" in texto
 
 
+def test_comando_relatorio_so_para_admin(client, telegram_fake, monkeypatch):
+    monkeypatch.setattr(settings, "telegram_admin_ids", "")
+    client.post("/webhook/telegram", json=_update_texto("/relatorio"))
+    ((chat_id, texto, _),) = telegram_fake["enviadas"]
+    assert chat_id == CHAT_ID and "só para administradores" in texto
+
+
+def test_comando_relatorio_responde_ao_admin(client, telegram_fake, monkeypatch):
+    monkeypatch.setattr(settings, "telegram_admin_ids", str(CHAT_ID))
+    client.post("/webhook/telegram", json=_update_texto("/relatorio@HortRegBot"))
+    ((chat_id, texto, _),) = telegram_fake["enviadas"]
+    assert chat_id == CHAT_ID and "Separação do dia" in texto and "*" not in texto
+
+
 def test_pedido_texto_confirmar_por_callback_e_idempotencia(client, catalogo, telegram_fake, llm_fake):
     llm_fake["responder"](("tomate", 2, "kg"), ("banana", 1, "caixa"))
     uid = 999001

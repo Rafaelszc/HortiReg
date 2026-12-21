@@ -6,12 +6,20 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.config import settings
 from app.database import get_session
 from app.models import Pedido, StatusPedido, TurnoEntrega
 from app.routers.auth import get_current_admin
 from app.schemas.pedido import MudancaStatus, SelecaoTurno
-from app.services import exportacao, geocodificacao, historico, notificacao, pedidos_dia, separacao, turno, whatsapp
+from app.services import (
+    exportacao,
+    geocodificacao,
+    historico,
+    notificacao,
+    pedidos_dia,
+    relatorio_diario,
+    separacao,
+    turno,
+)
 
 log = logging.getLogger("sgv.pedidos")
 
@@ -149,20 +157,17 @@ async def exportar_pdf(session: AsyncSession = Depends(get_session)):
 
 
 @router.post("/separacao/whatsapp")
-async def enviar_por_whatsapp(session: AsyncSession = Depends(get_session)):
-    """Envia o relatório do dia ao WhatsApp dos números de administrador, ADMIN_NUMBERS (US-14)."""
-    if not settings.admin_list:
+async def enviar_relatorio(session: AsyncSession = Depends(get_session)):
+    """Envia o relatório do dia aos admins: WhatsApp (ADMIN_NUMBERS) e Telegram (TELEGRAM_ADMIN_IDS) (US-14)."""
+    if not relatorio_diario.destinos():
         raise HTTPException(
-            status.HTTP_409_CONFLICT, "Nenhum número de administrador configurado (ADMIN_NUMBERS)."
+            status.HTTP_409_CONFLICT,
+            "Nenhum administrador configurado (ADMIN_NUMBERS ou TELEGRAM_ADMIN_IDS).",
         )
-    texto = exportacao.mensagem(await separacao.consolidar_hoje(session))
-    try:
-        for numero in settings.admin_list:
-            await whatsapp.enviar_texto(numero, texto)
-    except Exception as erro:
-        log.warning("Falha ao enviar o relatório de separação: %s", type(erro).__name__)
+    resultado = await relatorio_diario.enviar(session)
+    if not resultado.enviados:
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
-            "Não consegui enviar pelo WhatsApp. Confira a conexão e tente de novo.",
-        ) from None
-    return {"enviados": len(settings.admin_list)}
+            f"Não consegui enviar pelo {' e '.join(resultado.falhas)}. Confira a conexão e tente de novo.",
+        )
+    return {"enviados": resultado.enviados, "falhas": resultado.falhas}

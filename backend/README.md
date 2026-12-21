@@ -216,6 +216,8 @@ No PowerShell, defina as mesmas variáveis com `$env:NOME = "valor"` antes de `p
 
 ## Catálogo por mensagem (US-18)
 
+O relatório de separação do dia vai para os `ADMIN_NUMBERS` (WhatsApp) e os `TELEGRAM_ADMIN_IDS` (Telegram) pelo botão do painel. Com `RELATORIO_DIARIO_HORA=18:00` (HH:MM, fuso do painel) ele também é enviado sozinho, uma vez por dia; vazio desliga.
+
 Os números de `ADMIN_NUMBERS` (WhatsApp) e os chats de `TELEGRAM_ADMIN_IDS` gerenciam o catálogo por texto ou áudio:
 mudar preço, cadastrar, inativar e reativar. O bot repete o que entendeu e só aplica depois do "sim" (vale 10 minutos
 e é descartado se o admin mandar outra coisa). As demais mensagens desses números seguem como pedido normal.

@@ -9,7 +9,7 @@ from app import models  # noqa: F401  (registra as tabelas no metadata)
 from app.config import settings
 from app.database import Base, engine
 from app.routers import auth, monitor, pedidos, produtos, telegram, webhook
-from app.services import estados, expiracao, fila, notificacao, telegram_bot
+from app.services import estados, expiracao, fila, notificacao, relatorio_diario, telegram_bot
 from app.services import monitor as monitor_sessoes
 
 logging.basicConfig(level=logging.INFO)
@@ -38,6 +38,7 @@ async def lifespan(app: FastAPI):
         asyncio.create_task(fila.rodar_periodicamente(webhook.processar_mensagem)),
         asyncio.create_task(notificacao.rodar_periodicamente()),
         asyncio.create_task(monitor_sessoes.rodar_periodicamente()),
+        asyncio.create_task(relatorio_diario.rodar_periodicamente()),
     ]
     if settings.telegram_polling and settings.telegram_bot_token and not settings.telegram_webhook_url:
         tarefas.append(asyncio.create_task(telegram_bot.rodar_polling()))

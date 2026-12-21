@@ -181,3 +181,13 @@ def _fora_da_separacao(ctx, token):
     r = ctx["client"].get("/pedidos/separacao", headers=token)
     assert r.status_code == 200
     assert r.json() == []
+
+
+def test_resumo_de_20_itens_traz_contagem_e_todas_as_linhas(client, llm_fake, whatsapp_fake):
+    """RK-07: pedido grande não pode ser confirmado com resumo parcial."""
+    llm_fake["responder"](*[(f"fruta{n}", 1, "kg") for n in range(1, 21)])
+    assert client.post("/webhook/whatsapp", json=mensagem("20 frutas")).status_code == 200
+    texto = whatsapp_fake[-1][1]
+    assert "Total: 20 itens" in texto
+    assert texto.count("• ") == 20
+    assert "fruta20" in texto

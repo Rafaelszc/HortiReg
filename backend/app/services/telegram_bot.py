@@ -855,15 +855,7 @@ def _identificador_cliente(chat_id: int | str) -> str:
 
 
 def _resumo(itens: list[ItemPedido]) -> str:
-    """Itens com preço do catálogo e valor estimado; itens fora do catálogo ficam a confirmar."""
-    linhas = []
-    for i in itens:
-        sub = catalogo.subtotal(i)
-        preco = f" — {catalogo.brl(sub)}" if sub is not None else " — preço a confirmar"
-        linhas.append(f"• {float(i.quantidade):g} {i.unidade} de {i.nome}{preco}")
-    if any(i.preco_unitario is not None for i in itens):
-        linhas.append(f"\nValor estimado: {catalogo.brl(catalogo.total_estimado(itens))}")
-    return "\n".join(linhas)
+    return catalogo.resumo_itens(itens)
 
 
 async def _repetida(session: AsyncSession, update_id: int | None) -> bool:

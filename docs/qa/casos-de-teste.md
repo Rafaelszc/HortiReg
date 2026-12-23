@@ -1,6 +1,6 @@
 # Casos de teste e rastreabilidade
 
-QA: Nidlan Hendell (Release 3). Fonte dos IDs: Plano de Teste v1.1, seção 8. Atualizado em 15/12/2026 (pós-merges da Sprint 4 na `develop` `f450576`, PRs #52 a #60: 156/156 testes na API, cobertura 87%, Cypress Electron verde).
+QA: Nidlan Hendell (Release 3). Fonte dos IDs: Plano de Teste v1.1, seção 8. Atualizado em 22/12/2026 (regressão final da R3 na `develop` `6fd9463`, pós-PR #88: CI 100% verde no [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715), 21 `.feature` na API e 7 specs Cypress Electron).
 
 Cada caso aponta para a US (issue do Jira), para o cenário automatizado que o verifica e para a última execução. O cenário passando no CI é a evidência do critério de aceite. Os arquivos de teste ficam em:
 
@@ -60,31 +60,34 @@ Sem `.feature` (Gherkin) no PR: os casos abaixo são verificados por testes unit
 
 | CT | US / issue | Cenário automatizado | Status | Evidência |
 |---|---|---|---|---|
-| CT-66 a CT-71 | US-17 / SCRUM-41 | `pedido_geocodificacao.feature`: geocodificação de endereço ao confirmar (OK, não encontrado, ambíguo, serviço fora, cache) | Passou (CI) | PR #58 mesclado em 10/12 (`665506a`); 156/156, cobertura 87% (`geocodificacao.py` 99%) + teste manual Nominatim |
-| CT-72 | US-17 / SCRUM-41 | Selo de status de geocodificação no painel (Cypress / build) | Passou (CI) | PR #58 mesclado em 10/12 (`665506a`) |
-| CT-28, CT-29 | US-13 / SCRUM-37 | `relatorio_separacao.feature`: total por produto do dia e mesmo produto em unidades diferentes | Pendente (Sprint 5) | Em desenvolvimento; conferir Gherkin na Planning S5 |
-| CT-32, CT-33 | US-15 / SCRUM-39 | `notificacao_status.feature`: notificação de saída para entrega e sessão indisponível (fila/retentativa) | Pendente (Sprint 5) | Planejado na Sprint 5 |
-| CT-34, CT-35 | US-16 / SCRUM-40 | `turno_selecao_pedidos.feature`: seleção de pedidos para o turno e bloqueio de pedido sem endereço validado | Pendente (Sprint 5) | Desbloqueada pela US-17 (`endereco_status`) |
-| CT-38, CT-39 | US-18 / SCRUM-42 | `catalogo_whatsapp.feature` / Telegram: alteração de preço por mensagem e comando ambíguo/inexistente | Passou (CI) | PR #68 (`8bac34a`); [run 49452273440](https://github.com/Rafaelszc/HortiReg/actions/runs/49452273440) |
-| CT-73 | BUG-06 / SCRUM-76 | Concorrência na fila de retentativa: reserva de 120 s não gera pedido duplicado | Pendente (Sprint 5) | BUG-06 repriorizado para Média na Sprint 5 |
+| CT-66 a CT-71 | US-17 / SCRUM-41 | `pedido_geocodificacao.feature`: geocodificação de endereço ao confirmar (OK, não encontrado, ambíguo, serviço fora, cache) | Passou (CI) | PR #58 (`665506a`); regressão final [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-72 | US-17 / SCRUM-41 | Selo de status de geocodificação no painel (Cypress / build) | Passou (CI) | PR #58 (`665506a`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-28, CT-29 | US-13 / SCRUM-37 | API `separacao.feature` + Cypress `separacao.feature`: total por produto do dia e mesmo produto em unidades diferentes | Passou (CI) | PR #65 (`f6c1f91`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-30, CT-31 | US-14 / SCRUM-38 | `exportacao.feature` (antecipada da R4): exportação do relatório em PDF/WhatsApp e tratamento de falha | Passou (CI) | PR #66 (`d8e4822`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-32, CT-33 | US-15 / SCRUM-39 | API `notificacao_status.feature` + Cypress `notificacao_status.feature`: saída para entrega e sessão indisponível | Passou (CI) | PR #80 (`ef415c1`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-34, CT-35 | US-16 / SCRUM-40 | API `turno_selecao_pedidos.feature` + Cypress `turno_selecao_pedidos.feature`: seleção de turno e bloqueio sem endereço validado | Passou (CI) | PR #85 (`7fc734e`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-38, CT-39 | US-18 / SCRUM-42 | `catalogo_mensagem.feature`: alteração de preço por mensagem e comando ambíguo/inexistente | Passou (CI) | PR #68 (`8bac34a`), [run 49452273440](https://github.com/Rafaelszc/HortiReg/actions/runs/49452273440) e [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-46, CT-47 | US-22 / SCRUM-46 | API `historico.feature` + Cypress `historico.feature` (antecipada da R4): filtro do histórico e filtro sem resultado | Passou (CI) | PR #67 (`54ed125`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-73 | BUG-06 / SCRUM-76 | `test_fila.py`: mensagem reprocessada na reserva da fila não cria segundo pedido | Passou (CI) | PR #81 (`c24d12e`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-74 | RK-07 / SCRUM-62 | Resumo do pedido com contagem total de itens e conferência automática | Passou (CI) | PR #88 (`6fd9463`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
 
 ## Release 4 (planejados)
 
-CT-30, CT-31 (US-14) e CT-40 a CT-47 (US-19 a US-22) estão Pendentes para a Sprint 6 (R4). Os nomes dos cenários estão no Plano de Teste v1.1.
+CT-40 a CT-45 (US-19, US-20 e US-21) estão Pendentes para a Sprint 6 (R4). US-14 (CT-30/31) e US-22 (CT-46/47) foram antecipadas e entregues na R3.
 
 ## Drivers arquiteturais e segurança
 
 | CT | Driver / issue | Verificação | Status | Evidência |
 |---|---|---|---|---|
 | CT-48 | DA-CONF-I1-01 / SCRUM-47 | Script com os 50 áudios de referência | Pendente | O conjunto de referência ainda não existe |
-| CT-49 | DA-DISP-I1-02 / SCRUM-48, RK-04 / SCRUM-59 | `test_pico_carga.py` (50 pedidos, 30% áudio, 0 perdas, semáforo LLM e `/monitor/desempenho`) + script k6 `deploy/carga/pico_feira.js` | Em revisão (PR #84) | Automatizado no CI; falta execução do k6 em homologação |
+| CT-49 | DA-DISP-I1-02 / SCRUM-48, RK-04 / SCRUM-59 | `test_pico_carga.py` (50 pedidos, 30% áudio, 0 perdas, semáforo LLM e `/monitor/desempenho`) + script k6 `deploy/carga/pico_feira.js` | Passou (CI) | PR #86 (`3dbb48b`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715). Execução k6 em homologação externa pendente para R4 |
 | CT-50 | DA-USAB-I1-03 / SCRUM-49 | Teste de usabilidade | Manual, pendente | — |
 | CT-51 | DA-CONF-I2-01 / SCRUM-50, RK-02 / SCRUM-57 | `pedido.feature` "Webhook reenviado não gera pedido duplicado" e `test_duplicidade_carga.py` (1.000 mensagens, 20% reenviadas) | Passou (CI) | 0 duplicados; PR #15; [run 43144352377](https://github.com/Rafaelszc/HortiReg/actions/runs/43144352377) |
 | CT-52 | DA-DISP-I2-02 / SCRUM-51 | `deploy/ensaio-rollback.sh`: deploy normal + deploy com falha injetada (banco inacessível) na homologação local | Passou (CI) | PR #30 em revisão. Local: 2,5 s fora do ar, rollback em 41,8 s; CI [run 45691331085](https://github.com/Rafaelszc/HortiReg/actions/runs/45691331085): 1,5 s e 32,4 s. Registro: `docs/releases/release-2/deploys-homologacao.csv` |
 | CT-53 | DA-USAB-I2-03 / SCRUM-52 | Cronometrar a troca de preço no painel | Manual, pendente | Medir junto com o Q-11 |
 | CT-54 | DA-CONF-I3-01 / SCRUM-53 | `fila_retentativa.feature`: 7 cenários (gravação e aviso, reprocessamento quando a IA volta, falha de 30 min com 3 clientes, reenvio durante a falha, prazo esgotado, áudio na retentativa, ordem de chegada) | Passou (CI) | PR #26 (mesclado em 25/11); regressão final [run 45684180353](https://github.com/Rafaelszc/HortiReg/actions/runs/45684180353). Fecha o BUG-03 (SCRUM-73) |
-| CT-55 | DA-DISP-I3-02 / SCRUM-54, RK-06 / SCRUM-61 | Monitor de disponibilidade, auto-cura e healthcheck do Telegram (`feat/healthcheck`) | Em revisão (local/branch) | Implementado em `feat/healthcheck` (`db537c5`, `1f7a909`); falta abrir/mesclar PR na `develop` |
-| CT-56 | DA-USAB-I3-03 / SCRUM-55 | Mensagens de erro: `pedido_audio.feature` (7 `@excecao`) e `pedido.feature` "IA fora do ar no pedido por texto" e "IA demora mais que o limite de espera no pedido por texto" | Passou (CI) | Áudio: PR #18; texto: PR #23 (SCRUM-58); [run 43205652714](https://github.com/Rafaelszc/HortiReg/actions/runs/43205652714) |
+| CT-55 | DA-DISP-I3-02 / SCRUM-54, RK-06 / SCRUM-61 | `monitor_sessao.feature` + `test_monitor.py` + Cypress `alerta_canais.feature` (detecção de queda, reconexão e alerta) | Passou (CI) | PR #69 (`cffe9da`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| CT-56 | DA-USAB-I3-03 / SCRUM-55, RK-09 / SCRUM-64 | `mensagens_erro.feature` + `pedido_audio.feature` + `pedido.feature` + catálogo `docs/qa/mensagens-de-erro.md` | Passou (CI) | PR #70 (`9f14de3`); [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
 | CT-57 | Segurança / US-05 | `webhook_seguranca.feature`: sem token, token incorreto, token na URL, token no cabeçalho, sem token configurado (dev) | Passou (CI) | BUG-04 (SCRUM-74) corrigido no PR #19; [run 43144352377](https://github.com/Rafaelszc/HortiReg/actions/runs/43144352377) |
 | CT-58 | Segurança / US-05 | Injeção de comando ou SQL tratada como texto | Parcial | Injeção no prompt coberta pelo CT-12; SQL só por ORM parametrizado, sem cenário próprio |
 | CT-59 | Segurança / US-02 | `test_auth_unidade.py::test_pedidos_exigem_admin`, `produtos.feature` "Catálogo exige autenticação" | Passou (CI) | Regressão de 11/11 |

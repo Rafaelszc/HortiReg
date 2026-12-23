@@ -3,7 +3,7 @@
 ================================================================================
 Projeto: HortiReg (SGV-WA) – Vendas e logística de hortifrúti via WhatsApp
 Release 3: SM Julio Araújo | QA Nidlan Hendell | PO e DevOps Rafael
-Data: 19/12/2026 (Versão 1.4, status atualizado após os merges de 10 a 15/12)
+Data: 22/12/2026 (Versão 1.5, fechamento da Release 3 pelo QA pós-PR #88)
 Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 
 --------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 - ITEM DO PLANO DE QUALIDADE: Q-09 (0 descartes em 50 pedidos; 95% resumos em ≤ 10s)
 - ESTRATÉGIA: Mitigar / Prevenir
 - TAREFA NO JIRA: TR-04 (Processamento assíncrono com async/await, limite de concorrência e teste de carga k6).
-- STATUS ATUAL: Em revisão (PR #84, SCRUM-48/SCRUM-59): controle de concorrência (`LLM_MAX_CONCORRENCIA` com `asyncio.Semaphore`), monitor de tempo de resposta (`GET /monitor/desempenho`), teste de pico automatizado (`test_pico_carga.py`: 50 pedidos, 30% áudio, 0 perdas) e script `k6` (`deploy/carga/pico_feira.js`). Pendente: execução do k6 em homologação com LLM simulada de 3 s.
+- STATUS ATUAL: Mitigado no CI (PR #86 mesclado em 20/12, `3dbb48b`, SCRUM-48/SCRUM-59): controle de concorrência (`LLM_MAX_CONCORRENCIA` com `asyncio.Semaphore`), monitor de tempo de resposta (`GET /monitor/desempenho`), teste de pico automatizado (`test_pico_carga.py`: 50 pedidos, 30% áudio, 0 perdas) e script `k6` (`deploy/carga/pico_feira.js`) verdes no run 50716889715. Pendente para R4: execução do k6 em servidor externo de homologação.
 
 --------------------------------------------------------------------------------
 [RK-05 - Disponibilidade: Indisponibilidade Prolongada em Deploy ou Falha de Rollback]
@@ -163,7 +163,7 @@ Base: Planilha GP_RiscoBaseadoDefeitos e Tarefas TR-01 a TR-09 no Backlog
 - EVIDÊNCIA: a US-16 (pré-requisito da rota) não foi iniciada na S4. A US-17, que ela usa, já está pronta (`endereco_status`). US-19 e US-20 dependem das duas.
 - ESTRATÉGIA: Mitigar
 - PROVIDÊNCIA: decidir na Planning da S5 quem leva a US-16; sem ela, a R4 (rota) não começa.
-- STATUS ATUAL: Aberto. A US-16 está In Progress com o Nidlan na S5, ainda sem PR em 19/12.
+- STATUS ATUAL: Mitigado no fechamento da R3 (PR #85 mesclado em 20/12, `7fc734e`, `turno_selecao_pedidos.feature` passando no CI). US-16 concluída e pronta como base para US-19 e US-20 na R4.
 
 ---
 [RK-14 - Segurança: webhook do Telegram aceitava update forjado (BUG-07)]

@@ -1,87 +1,93 @@
-# Relatório de qualidade · Release 3
+# Relatório de qualidade · Release 3 (Fechamento)
 
-QA da R3: Nidlan Hendell (atualizado em **15/12/2026**, pós-merges da Sprint 4 na `develop` `f450576`). Registro inicial da Review S4: Rafael (PO e DevOps da R3). **Situação: parcial (fechamento da Sprint 4 / início da Sprint 5).** Será fechado na Review da Sprint 5 (22/12/2026), com a regressão final da R3.
+QA da R3: Nidlan Hendell. **Situação: fechado na Review da Sprint 5 (22/12/2026), após os merges da Release 3 na `develop` (`6fd9463`, PRs #52 a #88).**
 
-Base: Plano de Qualidade v1.1 e Plano de Teste v1.1. Release anterior: [`release-2/relatorio-qualidade.md`](../release-2/relatorio-qualidade.md). Matriz completa de casos: [`docs/qa/casos-de-teste.md`](../../qa/casos-de-teste.md).
+Base: Plano de Qualidade v1.3 e Plano de Teste v1.4. Release anterior: [`release-2/relatorio-qualidade.md`](../release-2/relatorio-qualidade.md). Matriz completa de casos: [`docs/qa/casos-de-teste.md`](../../qa/casos-de-teste.md).
 
-## 1. Ciclo de regressão (Sprint 4)
+## 1. Ciclo de regressão final (Release 3 — Sprints 4 e 5)
 
-| Data | Alvo | Comando | Resultado |
+| Data | Alvo | Comando / Pipeline | Resultado |
 |---|---|---|---|
-| 10/12 | `develop` `d638ac0`, com `WEBHOOK_TOKEN` em `backend/.env` | `pytest` | 74 passaram, **63 falharam** (BUG-09 reproduzido) |
-| 10/12 | PR #53 (BUG-09) — mesclado (`1b6cb9a`) | `pytest`, mesmo `.env` | **137/137** |
-| 10/12 | PR #55 (BUG-07) — mesclado (`177c12d`) | `pytest --cov=app` + `ruff` | **142/142, cobertura 86%**, ruff limpo |
-| 10/12 | PR #58 (US-17, sobre o #52) — mesclado (`665506a`) | `pytest --cov=app` + `ruff` + `npm run build` | **156/156, cobertura 87%** (`geocodificacao.py` 99%), build ok |
-| 10/12 | PR #56 (CI) — mesclado (`8b71f79`) | CI de push, de PR e rerun | 3 runs com Cypress Electron verde (antes: falha em todo PR desde 27/11) |
-| 10/12 | US-17 manual | `geocodificacao.consultar` contra o Nominatim real | Endereço do Centro de Campina Grande → `OK`; rua inexistente → `NAO_ENCONTRADO` |
-| **10/12** | **`develop` integrada (`f450576`, PRs #52 a #60 mesclados)** | **CI GitHub Actions (pós-merge #60)** | **Todos os PRs da S4 mesclados com revisão e CI verde (anexar link do run de `f450576` no fechamento da R3)** |
+| 10/12 | Sprint 4 (`f450576`, PRs #52 a #60: BUG-07/08/09, US-17, CI Electron) | `pytest --cov=app` + `ruff` + Cypress Electron | **156/156**, cobertura 87%, CI verde |
+| 10/12 a 15/12 | PRs #65 a #70 (US-13, US-14, US-22, US-18, DA-DISP-I3-02, RK-09) | CI GitHub Actions (backend + security + Cypress Electron) | **100% verdes** (todos mesclados com revisão) |
+| 19/12 | PRs #80 e #81 (US-15 notificações, BUG-06 fila duplicada) | CI GitHub Actions | **100% verdes** |
+| 20/12 | PRs #85, #86, #87 e #88 (US-16 turno, DA-DISP-I1-02/RK-04 pico, relatório Telegram, RK-07 contagem) | CI GitHub Actions | **100% verdes** |
+| **20/12** | **Regressão final na `develop` integrada (`6fd9463`, pós-PR #88)** | **CI completo ([run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715))** | **100% verde: `pytest --cov=app --cov-fail-under=80` (≥ 80% garantido pelo gate), `ruff`, `bandit`, `pip-audit`, `npm audit`, `gitleaks`, build do painel e Cypress Electron (7 specs E2E) todos aprovados** |
 
-Ambiente: Postgres 16 em container (`hortireg_test`), com Gemini, WhatsApp, Telegram e Nominatim simulados (`llm_fake`, `whatsapp_fake`, `telegram_fake`, `geo_fake`).
+Ambiente: Postgres 16 descartável (`hortireg_test`), com Gemini, WhatsApp, Telegram e Nominatim simulados (`llm_fake`, `whatsapp_fake`, `telegram_fake`, `geo_fake`).
 
-Não executado ainda na S4: smoke manual com o bot real (`@HortRegBot`, CT-65) e medição de precisão da IA com 50 áudios (CT-48).
+Não executado nesta release (registrado como limitação conhecida para a R4):
+- Medição estatística de precisão da IA no conjunto de 50 áudios de referência (CT-48 / `SCRUM-47`, IMP-08).
+- Sessão presencial/remota de usabilidade com 5 a 10 pessoas (CT-50 e CT-53 / Q-11, IMP-11).
+- Execução do script `k6` (`deploy/carga/pico_feira.js`) contra servidor de homologação externo (o cenário de 50 pedidos com 30% áudio foi validado via `test_pico_carga.py` no PR #86).
 
-## 2. Bugs
+## 2. Bugs encontrados × corrigidos na Release 3
 
-| ID | Jira | Bug | Severidade | Situação em 15/12 |
+| ID | Jira | Bug | Severidade | Situação em 22/12 |
 |---|---|---|---|---|
-| BUG-06 | SCRUM-76 | Reserva de 120 s da fila pode duplicar pedido | Baixa → **Média** (repriorizado) | **Aberto**, planejado na Sprint 5 |
+| BUG-06 | SCRUM-76 | Reserva de 120 s da fila pode duplicar pedido | Média | **Corrigido e mesclado** no PR #81 (`c24d12e`, CT-73); Done |
 | BUG-07 | SCRUM-83 | Webhook do Telegram aceita update forjado | Alta | **Corrigido e mesclado** no PR #55 (`177c12d`, CT-64); Done |
 | BUG-08 | SCRUM-84 | `.pyc` versionados | Baixa | **Corrigido e mesclado** no PR #54 (`6668406`); Done |
 | BUG-09 | SCRUM-85 | Suíte local falha com `WEBHOOK_TOKEN` | Baixa | **Corrigido e mesclado** no PR #53 (`1b6cb9a`); Done |
-| — | — | CI: Cypress falha em todo PR (Chrome 158) | Alta para o processo (bloqueia a DoD) | **Corrigido e mesclado** no PR #56 (`8b71f79`); registrado como risco RK-11 |
+| — | — | CI: Cypress falha em todo PR (Chrome 158) | Alta (processo) | **Corrigido e mesclado** no PR #56 (`8b71f79`, RK-11); Done |
 
-**Total S4: 0 bugs novos de código encontrados; 3 bugs anteriores (BUG-07, 08, 09) + falha de CI corrigidos e mesclados; 1 bug Médio aberto (BUG-06) para a Sprint 5.**
+**Total Release 3: 0 bugs novos de código abertos; todos os 4 bugs pendentes (BUG-06 a BUG-09) e a falha do CI foram corrigidos e validados na `develop`. Bugs em aberto no fechamento da R3: 0.**
 
-## 3. Métricas do plano de qualidade
+## 3. Métricas do plano de qualidade (Fechamento R3)
 
-| ID | Item | Meta | R2 (fechamento) | R3 / S4 (pós-merges, 15/12) | Observação |
+| ID | Item | Meta | R2 (fechamento) | R3 (fechamento, 22/12) | Observação |
 |---|---|---|---|---|---|
-| Q-01 | Cobertura | ≥ 80% | 85,80% | **87%** (156/156 no PR #58 mesclado) | Atinge a meta (`geocodificacao.py` 99%) |
-| Q-02 | Bugs Altos abertos | 0 | 1 (BUG-07) | **0** | Atinge após merge do PR #55 (único aberto: BUG-06, Média) |
-| Q-03 | US com Gherkin de sucesso e exceção | 100% | 100% (US-06 a 12) | **100%** (US-13, 15, 17, 18 e R4 refinadas) | US-17 com 6 cenários API (CT-66 a CT-71) + painel (CT-72) |
-| Q-04 | PRs com ≥ 1 revisão | 100% | 68% (100% desde 12/11) | **100%** (PRs #52 a #60 mesclados com aprovação) | Proteção de branch ativa exigindo aprovação |
-| Q-05 | CI verde na branch principal | ≥ 90% | `develop` 100% | PRs 20% antes do #56; **100% após PR #56** | Falhas anteriores por causa externa (Chrome 158 no runner) |
-| Q-06 | Precisão da IA | ≥ 90% | N/M | N/M | SCRUM-47 (50 áudios) segue pendente |
-| Q-07 | Pedidos duplicados em 1.000 mensagens | 0 | 0 | 0 (`test_duplicidade_carga.py` em todo PR) | BUG-06 (concorrência na reserva da fila) entra na S5 |
-| Q-08 | Mensagens preservadas com a IA fora | 100% | 100% | 100% (regressão dos PRs) | — |
-| Q-09 | Disponibilidade | ≥ 95% | N/M | N/M | Sem homologação acessível; RK-06/healthcheck em PR na S5 |
-| Q-10 | Downtime e rollback | ≤ 60 s / ≤ 2 min | 1,5 s / 32,4 s (CI) | Ensaio verde nos PRs #53 e #55 (workflow de deploy) | — |
-| Q-11 | Usabilidade | ver plano | N/M | N/M | IMP-11 aberto (sessão de 5 a 10 pessoas pendente) |
-| Q-12 | Fluxos de exceção tratados | 100% | Áudio 7/7, texto 2/2 | + geocodificação 3/3 + Telegram sem secret | — |
-| Q-13 | Vulnerabilidades altas e críticas | 0 | 0 | 0 (`pip-audit` e `npm audit` verdes) | Dependabot mensal e agrupado (#57) |
-| Q-14 | Lint, bandit e segredos | 0 | 0 | 0 | `.env.*` ignorado (#54) |
-| Q-15 | Previsibilidade da sprint | ≤ 20% | S2 11%; S3 N/M | **S4: 59%** (12 de 29 SP entregues) | Fora da meta; detalhes em `docs/sm/sprints/sprint-4/metricas.txt` |
+| Q-01 | Cobertura de testes | ≥ 80% | 85,80% | **≥ 80% (gate CI verde; 87% medido na S4 + novas suítes S5)** | [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) verde com `--cov-fail-under=80` |
+| Q-02 | Bugs críticos e altos abertos | 0 | 1 (BUG-07) | **0** (0 bugs abertos de qualquer severidade) | BUG-07 (#55) e BUG-06 (#81) fechados |
+| Q-03 | US com Gherkin de sucesso e exceção | 100% | 100% | **100%** | Todas as US da R3 entregues com `.feature` em `backend/tests/features/` e/ou `frontend/cypress/e2e/` |
+| Q-04 | PRs integrados com ≥ 1 revisão | 100% | 68% | **100%** (PRs #52 a #88) | Proteção de branch ativa na `develop` |
+| Q-05 | CI verde na branch principal | ≥ 90% | `develop` 100% | **100% na `develop`** após PR #56 (10/12 a 22/12) | Zero falhas na `develop` na S5; [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| Q-06 | Precisão da extração da IA | ≥ 90% | N/M | N/M | Conjunto de 50 áudios (`SCRUM-47`, IMP-08) segue pendente para R4 |
+| Q-07 | Pedidos duplicados em 1.000 mensagens | 0 | 0 | **0** | `test_duplicidade_carga.py` + BUG-06 corrigido no PR #81 (`test_fila.py`) |
+| Q-08 | Mensagens preservadas com a IA fora | 100% | 100% | **100%** | Regressão verde (`fila_retentativa.feature`) |
+| Q-09 | Disponibilidade e detecção de queda | ≥ 95% / ≤ 2 min | N/M | **Parcial (detecção e pico automatizados; sem servidor externo)** | PR #69 (`monitor_sessao.feature`, alerta no painel) e PR #86 (`test_pico_carga.py`, 50 pedidos, 0 perdas) |
+| Q-10 | Downtime por deploy e rollback | ≤ 60 s / ≤ 2 min | 1,5 s / 32,4 s (CI) | **Aprovado no CI** | Ensaio de deploy/rollback rodando no pipeline |
+| Q-11 | Usabilidade (teste com 5 a 10 pessoas) | ver plano | N/M | N/M | Sessão pendente (IMP-11); resumo com contagem entregue no PR #88 (RK-07) |
+| Q-12 | Fluxos de exceção com mensagem tratada | 100% | Áudio 7/7, texto 2/2 | **100% dos fluxos automatizados** | Catálogo consolidado em `docs/qa/mensagens-de-erro.md` + `mensagens_erro.feature` (PR #70) |
+| Q-13 | Vulnerabilidades altas e críticas | 0 | 0 | **0** | `pip-audit` e `npm audit` verdes no [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| Q-14 | Lint, bandit e segredos | 0 | 0 | **0** | `ruff`, `bandit` e `gitleaks` verdes no [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| Q-15 | Previsibilidade da sprint | ≤ 20% | S2 11%; S3 N/M | **S4: 59%** (12/29 SP); **S5: entrega ampla (PRs #65 a #88)** | Consolidar cálculo final de SP da S5 pelo SM (Julio) |
 
-## 4. Configuração do pipeline (DevOps)
+## 4. Verificação da DoD por item entregue (Sprint 5)
 
-Documentada em [`CONTRIBUTING.md`](../../../CONTRIBUTING.md#pipeline-de-ci), seção "Pipeline de CI".
+Evidência comum de regressão integrada: `develop` `6fd9463` · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) (100% verde).
 
-Mudanças da S4 (todas mescladas na `develop` em 10/12):
-- **#56**: Cypress no Electron.
-- **#57**: Dependabot mensal e agrupado.
-- **#59**: back-merge `main` → `develop`.
-- **#55**: `TELEGRAM_WEBHOOK_SECRET` passa a ser obrigatório no modo webhook.
-- **#58**: novas variáveis `GEOCODER_*` no `.env.example`.
+| Item | PR | PR revisado | Gherkin / Testes (QA) | CI verde | Veredito QA |
+|---|---|---|---|---|---|
+| US-13 (`SCRUM-37`) Relatório de separação | #65 (`f6c1f91`) | ✅ | ✅ `separacao.feature` (API + Cypress) | ✅ | **Aprovado (QA)** |
+| US-14 (`SCRUM-38`) Exportar relatório (R4 antecipada) | #66 (`d8e4822`) | ✅ | ✅ `exportacao.feature` | ✅ | **Aprovado (QA)** |
+| US-22 (`SCRUM-46`) Histórico de pedidos (R4 antecipada) | #67 (`54ed125`) | ✅ | ✅ `historico.feature` (API + Cypress) | ✅ | **Aprovado (QA)** |
+| US-18 (`SCRUM-42`) Catálogo por chat | #68 (`8bac34a`) | ✅ | ✅ `catalogo_mensagem.feature` (CT-38, CT-39) | ✅ | **Aprovado (QA)** |
+| DA-DISP-I3-02 (`SCRUM-54`) / RK-06 (`SCRUM-61`) Monitor de sessão | #69 (`cffe9da`) | ✅ | ✅ `monitor_sessao.feature` + Cypress `alerta_canais.feature` (CT-55) | ✅ | **Aprovado (QA)** |
+| RK-09 (`SCRUM-64`) Mensagens de erro | #70 (`9f14de3`) | ✅ | ✅ `mensagens_erro.feature` + `docs/qa/mensagens-de-erro.md` (CT-56) | ✅ | **Aprovado (QA)** |
+| US-15 (`SCRUM-39`) Notificações de status | #80 (`ef415c1`) | ✅ | ✅ `notificacao_status.feature` (API + Cypress, CT-32, CT-33) | ✅ | **Aprovado (QA)** |
+| BUG-06 (`SCRUM-76`) Duplicidade na fila | #81 (`c24d12e`) | ✅ | ✅ `test_fila.py` (CT-73) | ✅ | **Aprovado (QA)** |
+| US-16 (`SCRUM-40`) Seleção de turno | #85 (`7fc734e`) | ✅ | ✅ `turno_selecao_pedidos.feature` (API + Cypress, CT-34, CT-35) | ✅ | **Aprovado (QA)** |
+| DA-DISP-I1-02 (`SCRUM-48`) / RK-04 (`SCRUM-59`) Pico de carga | #86 (`3dbb48b`) | ✅ | ✅ `test_pico_carga.py` + `k6` (CT-49) | ✅ | **Aprovado (QA)** |
+| RK-07 (`SCRUM-62`) Resumo com contagem de itens | #88 (`6fd9463`) | ✅ | ✅ testes automatizados + regressão | ✅ | **Aprovado (QA)** |
 
-## 5. Execução dos casos e DoD verificada pelo QA (Sprint 4)
+## 5. Valores finais para a planilha `Definition_of_Done_HortiReg` (critérios do QA)
 
-### Resumo de execução (Plano de Teste §13)
-
-| Métrica | Sprint 4 (pós-merges) |
-|---|---|
-| Casos novos/retestados na sprint | 8 (CT-64 do BUG-07 + CT-66 a CT-72 da US-17) |
-| Automatizados e executados | 8 (+ regressão completa: 156 testes na API) |
-| Passaram / Falharam | 8 / 0 (100% de aprovação) |
-| Bugs abertos (crítico ou alto) | 0 (BUG-07 fechado no PR #55) |
-| Drivers verificados na S4 | Nenhum novo fechado na `develop` (DA-DISP-I3-02 / CT-55 em revisão na branch `feat/healthcheck`) |
-
-### Valores para a planilha `Definition_of_Done_HortiReg` (aba "DoD da Sprint", coluna Sprint 4 — critérios do QA)
-
-| Nº | Critério | Sprint 4 | Evidência e observação |
+### Aba "DoD da Sprint" — Coluna Sprint 5
+| Nº | Critério | Sprint 5 | Evidência |
 |---|---|---|---|
-| 2 | US concluídas atendem à DoD de US | Sim (parcial no escopo) | Os 4 itens entregues (BUG-07, BUG-08, BUG-09, US-17) foram mesclados com revisão, testes e aceite do PO; os demais voltaram ao backlog |
-| 7 | Bugs da sprint registrados com evidência e severidade | Sim | BUG-07 a BUG-09 no Jira (SCRUM-83 a 85) e BUG-06 (SCRUM-76) repriorizado para S5 |
-| 8 | Nenhum bug crítico ou alto aberto sem plano | Sim | 0 críticos/altos abertos após merge do PR #55 (BUG-07) |
-| 9 | Regressão dos itens afetados executada | Sim | 156/156 testes (87% cobertura) + Cypress Electron verde (#56, #58) |
-| 21 | Gherkin da US automatizado e passando no CI | Sim | `pedido_geocodificacao.feature` (CT-66 a CT-71) e `webhook_seguranca.feature` (CT-64) |
-| 22 | Mensagens do bot revisadas (sem silêncio) | Sim | Mensagens de erro de geocodificação (3/3) e webhook sem secret tratadas |
+| 2 | US concluídas atendem à DoD de US | **Sim** | Seção 4 (PRs #65 a #88 revisados, Gherkin e CI verdes) |
+| 7 | Bugs da sprint registrados com evidência e severidade | **Sim** | 0 bugs novos; BUG-06 fechado no PR #81 |
+| 8 | Nenhum bug crítico ou alto aberto sem plano | **Sim** | 0 bugs abertos na R3 |
+| 9 | Regressão dos itens afetados executada | **Sim** | [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) (`develop` `6fd9463`) |
+| 21 | Cenários Gherkin automatizados e passando no CI | **Sim** | 21 arquivos `.feature` (API) + 7 specs Cypress Electron |
+| 22 | Mensagens do bot e telas revisadas | **Sim** | PR #70 (`docs/qa/mensagens-de-erro.md`) e PR #88 |
+
+### Aba "DoD da Release" — Coluna Release 3
+| Nº | Critério | Release 3 | Evidência e observação |
+|---|---|---|---|
+| 4 | Ciclo de regressão executado antes da apresentação | **Sim** | [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) (`develop` `6fd9463`) |
+| 7 | Relatório de qualidade da release | **Sim** | `docs/releases/release-3/relatorio-qualidade.md` |
+| 25 | Teste de resiliência executado (IA e sessão) sem perda | **Sim** | `fila_retentativa.feature` + `monitor_sessao.feature` (PR #69) + `test_pico_carga.py` (PR #86) |
+| 27 | Teste de usabilidade com 5 a 10 pessoas realizado | **Não** | Sessão pendente (IMP-11); replanejada para a Release 4 |
+| 28 | Drivers arquiteturais da release verificados nas issues | **Sim** | DA-DISP-I3-02 (#69) e DA-DISP-I1-02 (#86) verificados no CI (k6 em homologação externa pendente para R4) |

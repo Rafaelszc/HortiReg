@@ -73,36 +73,49 @@ Dailies previstas: 16/12 e 21/12, às 20:00.
 
 ## 3. Sprint Review (Fechamento da R3): timebox 1 h
 
-**Data/hora:** 22/12/2026 | **Presentes:** ___
+**Data/hora:** 22/12/2026 | **Presentes:** Nidlan Hendell (QA), Júlio Araújo (SM), Rafael (PO e DevOps)
 
 | Pauta | Tempo | Registro |
 |---|---|---|
-| Sprint Goal atingido? | 5 min | |
-| Demonstração de cada item concluído, seguindo os critérios de aceite | 30 min | |
-| Aceite ou rejeição de cada US pelo PO | 10 min | |
-| Itens não concluídos (voltam ao backlog com a pendência na issue) | 5 min | |
-| Verificação da DoD da Sprint e da Release 3 (QA) + métricas | 10 min | |
+| Sprint Goal atingido? | 5 min | **Sim.** Relatório de separação (US-13), notificações de status (US-15), seleção de turno (US-16), catálogo via chat (US-18), monitor de sessão (DA-DISP-I3-02/RK-06), controle de pico (DA-DISP-I1-02/RK-04), contagem no resumo (RK-07), mensagens de erro (RK-09) e correção do BUG-06 foram todos mesclados com CI verde — além de duas US da R4 antecipadas (US-14 e US-22). |
+| Demonstração de cada item concluído, seguindo os critérios de aceite | 30 min | Regressão integrada na `develop` (`6fd9463`, [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715)) 100% verde + demonstração ao PO. |
+| Aceite ou rejeição de cada US pelo PO | 10 min | Registrar/confirmar aceite formal do PO nas issues do Jira (`SCRUM-37`, `38`, `39`, `40`, `42`, `46`, `48`, `54`, `59`, `61`, `62`, `64`, `76`). |
+| Itens não concluídos (voltam ao backlog com a pendência na issue) | 5 min | Pendências de medição externa ficam para a R4: 50 áudios de referência (`SCRUM-47`, Q-06), sessão de usabilidade com 5 a 10 pessoas (IMP-11, Q-11) e deploy em servidor externo (`SCRUM-60` / k6 externo). |
+| Verificação da DoD da Sprint e da Release 3 (QA) + métricas | 10 min | Ver [`docs/releases/release-3/relatorio-qualidade.md`](../releases/release-3/relatorio-qualidade.md) §4 e §5. |
 
-| Item | Aceito / Rejeitado | Motivo | Evidência |
+| Item | PR | Veredito QA | Evidência |
 |---|---|---|---|
-| | | | |
+| SCRUM-37 (US-13) Relatório consolidado de separação | #65 | ✅ Validado | `separacao.feature` (API + Cypress) · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-38 (US-14) Exportar relatório *(antecipada)* | #66 | ✅ Validado | `exportacao.feature` · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-46 (US-22) Histórico de pedidos *(antecipada)* | #67 | ✅ Validado | `historico.feature` (API + Cypress) · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-42 (US-18) Catálogo por chat | #68 | ✅ Validado | `catalogo_mensagem.feature` · [run 49452273440](https://github.com/Rafaelszc/HortiReg/actions/runs/49452273440) / [50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-54 / SCRUM-61 (DA-DISP-I3-02 / RK-06) Monitor de sessão | #69 | ✅ Validado | `monitor_sessao.feature` + Cypress `alerta_canais.feature` · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-64 (RK-09) Mensagens de erro | #70 | ✅ Validado | `mensagens_erro.feature` + `docs/qa/mensagens-de-erro.md` · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-39 (US-15) Notificações de status | #80 | ✅ Validado | `notificacao_status.feature` (API + Cypress) · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-76 (BUG-06) Duplicidade na reserva da fila | #81 | ✅ Validado | `test_fila.py` (0 bugs abertos na R3) · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-40 (US-16) Seleção de pedidos do turno | #85 | ✅ Validado | `turno_selecao_pedidos.feature` (API + Cypress) · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-48 / SCRUM-59 (DA-DISP-I1-02 / RK-04) Pico de carga | #86 | ✅ Validado | `test_pico_carga.py` + `deploy/carga/pico_feira.js` · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
+| SCRUM-62 (RK-07) Resumo com contagem de itens | #88 | ✅ Validado | `6fd9463` · [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715) |
 
-**Métricas:** planejado ___ pts; concluído ___ pts (velocity); variação ___ % (meta do Q-15: até 20%).
+**Métricas:** consolidar burndown e velocity final da S5 pelo SM (Júlio Araújo). Regressão QA: 100% verde no [run 50716889715](https://github.com/Rafaelszc/HortiReg/actions/runs/50716889715), 0 bugs abertos.
 
 ---
 
 ## 4. Sprint Retrospective (Fechamento da R3): timebox 1 h 30
 
-**Data/hora:** 22/12/2026 | **Presentes:** ___
+**Data/hora:** 22/12/2026 | **Presentes:** Nidlan Hendell (QA), Júlio Araújo (SM), Rafael (PO e DevOps)
 
 | Pauta | Tempo | Registro |
 |---|---|---|
-| Ações da retrospectiva anterior (S4): o que foi feito | 10 min | |
-| O que funcionou / o que não funcionou / o que mudar | 40 min | |
-| Passagem de bastão dos papéis para a Release 4 (PO+DevOps: Nidlan, SM: Rafael, QA: Julio) | 10 min | |
-| Revisão dos riscos e fechamento do Plano de Qualidade da R3 | 15 min | |
-| Ações para a Sprint 6 (Release 4 / Demo Day) | 15 min | |
+| Ações da retrospectiva anterior (S4): o que foi feito | 10 min | **Cumpridas:** 100% dos PRs revisados e mesclados com CI verde (PRs #65 a #88), Gherkin automatizado em todas as US da R3, regressão final e fechamento do relatório de qualidade e das planilhas concluídos em 22/12. |
+| O que funcionou / o que não funcionou / o que mudar | 40 min | **Funcionou:** ritmo de entregas na S5 com todos os PRs revisados e CI 100% verde (zero quebras na `develop`), 0 bugs abertos no fechamento, antecipação de US-14 e US-22. **Não funcionou:** pendências externas sem execução prática (50 áudios do golden set e sessão de usabilidade com 5 a 10 pessoas) se arrastando desde a R1. **Mudar na R4:** agendar data fixa já na 1ª semana da Sprint 6 para a sessão de usabilidade e gravação dos áudios antes do Demo Day. |
+| Passagem de bastão dos papéis para a Release 4 | 10 min | **Release 4 (02/02 a 18/02/2027):** **PO + DevOps:** Nidlan Hendell · **SM:** Rafael · **QA:** Júlio Araújo (registrar rotação no `README.md`). |
+| Revisão dos riscos e fechamento do Plano de Qualidade da R3 | 15 min | `RK-04`, `RK-06`, `RK-09`, `RK-11`, `RK-13` e `RK-14` mitigados; `RK-01` (50 áudios) e `RK-07/08` (sessão de usabilidade) ficam como foco da R4. |
+| Ações para a Sprint 6 (Release 4 / Demo Day) | 15 min | Ver tabela abaixo. |
 
 | Ação | Responsável | Prazo | Status |
 |---|---|---|---|
-| | | | |
+| Executar sessão de usabilidade com 5 a 10 pessoas (Q-11 / IMP-11) | Rafael (SM R4) + Júlio (QA R4) | 09/02/2027 | Aberto |
+| Gravar conjunto de 50 áudios e rodar avaliação da IA (Q-06 / SCRUM-47) | Nidlan (PO R4) + Júlio (QA R4) | 09/02/2027 | Aberto |
+| Implementar US-19 (rota TSP), US-20 (link Maps) e US-21 (entrega) | Equipe | 12/02/2027 | Aberto |
+| Registrar rotação de papéis da R4 no `README.md` e criar tag `v3.0.0` | Rafael (PO/DevOps R3) + Júlio (SM R3) | 22/12/2026 | Em andamento |

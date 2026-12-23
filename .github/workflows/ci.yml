@@ -28,10 +28,10 @@ jobs:
     name: Segredos (gitleaks)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v2
+      - uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -40,8 +40,8 @@ jobs:
     name: Segurança (bandit, pip-audit, npm audit)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -54,7 +54,7 @@ jobs:
         # CVE-2026-137940: pillow <= 13.0.0 (transitiva do fpdf2), sem 13.1.0 no PyPI em 22/12/2026.
         # Exige ImageMath sobre TIFF malicioso (não usado: API gera apenas PDF textual). Remover ao sair 13.1.0.
         run: pip-audit -r $API_DIR/requirements.txt --ignore-vuln CVE-2026-137940
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: hashFiles('frontend/package-lock.json') != ''
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -86,8 +86,8 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
@@ -100,7 +100,7 @@ jobs:
         run: ruff check .
       - name: Testes com cobertura
         run: pytest --cov=app --cov-fail-under=80 --cov-report=xml --cov-report=term-missing --junitxml=report-pytest.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: relatorios-api
@@ -127,17 +127,17 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Verificar se o painel existe
         id: painel
         run: echo "existe=${{ hashFiles('frontend/package-lock.json') != '' }}" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.painel.outputs.existe == 'true'
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: pip
           cache-dependency-path: backend/requirements*.txt
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.painel.outputs.existe == 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
@@ -166,7 +166,7 @@ jobs:
           curl --retry 15 --retry-connrefused --retry-delay 2 -sf http://127.0.0.1:5173/ > /dev/null
       - name: "Cypress (push: @smoke; PR: @smoke ou @regressao)"
         if: steps.painel.outputs.existe == 'true'
-        uses: cypress-io/github-action@v6
+        uses: cypress-io/github-action@v7
         with:
           working-directory: frontend
           install: false
@@ -175,7 +175,7 @@ jobs:
           browser: electron
         env:
           TAGS: ${{ github.event_name == 'push' && '@smoke and not @wip' || '(@smoke or @regressao) and not @wip' }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: cypress-evidencias

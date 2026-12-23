@@ -35,6 +35,8 @@ class Settings(BaseSettings):
     audio_timeout_segundos: float = 45
     # Pedido por texto (RK-03): espera máxima pela IA antes de avisar o cliente
     ia_texto_timeout_segundos: float = 30
+    # Controle de concorrência nas chamadas à LLM no pico pré-feira (DA-DISP-I1-02 / RK-04)
+    llm_max_concorrencia: int = 5
 
     # Versão em execução (o deploy define APP_VERSAO com a tag da imagem)
     app_versao: str = "dev"
@@ -50,11 +52,37 @@ class Settings(BaseSettings):
     # Reserva da mensagem enquanto alguém a processa (evita dois processamentos simultâneos)
     fila_reserva_segundos: float = 120
 
+    # Geocodificação dos endereços (US-17): Nominatim/OpenStreetMap, 1 req/s e User-Agent obrigatórios
+    geocoder_ativo: bool = True
+    geocoder_url: str = "https://nominatim.openstreetmap.org"
+    geocoder_user_agent: str = "HortiReg/2.0 (trabalho academico UEPB)"
+    geocoder_cidade_padrao: str = "Campina Grande, PB"
+    geocoder_timeout_segundos: float = 10
+    geocoder_ambiguo_km: float = 1.0  # resultados mais distantes que isso entre si = endereço ambíguo
+
+    # Monitor das sessões (DA-DISP-I3-02): detecção em até 2 min e alerta em até 5 min após a queda
+    monitor_intervalo_segundos: float = 30
+    monitor_alerta_segundos: float = 210  # somado ao intervalo e à atualização do painel, fica abaixo de 5 min
+    monitor_reiniciar_segundos: float = 90  # tempo preso em "connecting" antes de reiniciar a instância
+
+    # Resposta ao cliente que falha ao sair (RK-09): total de tentativas e espera (cresce a cada uma)
+    envio_tentativas: int = 3
+    envio_espera_segundos: float = 1
+
+    # Aviso de status ao cliente (US-15): reenvios após o primeiro envio e espera antes de cada um (dobra a cada falha).
+    # 1 + 2 + 4 min cobrem a reconexão automática do canal (DA-DISP-I3-02)
+    notificacao_reenvios: int = 3
+    notificacao_espera_segundos: float = 60
+
     # Token do webhook (SCRUM: segurança). Vazio = webhook aberto; defina em qualquer ambiente exposto.
     webhook_token: str = ""
 
     # Admins (lista separada por vírgula)
     admin_numbers: str = ""
+    # chat_id do Telegram dos administradores (lista separada por vírgula), para o catálogo por mensagem (US-18)
+    telegram_admin_ids: str = ""
+    # Envio automático diário do relatório de separação aos admins, "HH:MM" no fuso do painel; vazio = desligado
+    relatorio_diario_hora: str = ""
 
     # Painel: sessão do administrador
     jwt_secret: str
@@ -70,6 +98,10 @@ class Settings(BaseSettings):
     @property
     def admin_list(self) -> list[str]:
         return [n.strip() for n in self.admin_numbers.split(",") if n.strip()]
+
+    @property
+    def telegram_admin_list(self) -> list[str]:
+        return [n.strip() for n in self.telegram_admin_ids.split(",") if n.strip()]
 
 
 settings = Settings()

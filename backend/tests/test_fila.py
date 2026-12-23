@@ -1,13 +1,17 @@
+import asyncio
 from datetime import timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 
+from app.config import settings
+from app.main import app
 from app.models import MensagemRecebida, Pedido, StatusMensagem, StatusPedido
 from app.routers import webhook
 from app.routers.webhook import MSG_IA_FALHA, MSG_OPCOES
-from app.services import fila
+from app.services import fila, llm, whatsapp
 from tests.conftest import TELEFONE, _Sessao, itens_do_texto, mensagem, mensagem_audio, rodar
 
 scenarios("features/fila_retentativa.feature")
@@ -203,3 +207,104 @@ def _baixado(ctx, n):
 def _confirmado(ctx):
     (pedido,) = _pedidos()
     assert pedido.status == StatusPedido.CONFIRMADO
+
+
+class _QuedaDoProcesso(BaseException):
+    """Como um SIGKILL: nenhum `except Exception` do código trata."""
+
+
+def _registrar(texto: str) -> str:
+    return rodar(lambda _s: fila.registrar(TELEFONE, mensagem(texto)["data"]))
+
+
+@given("que a reserva da mensagem vence durante o processamento")
+def _reserva_curta(monkeypatch):
+    monkeypatch.setattr(settings, "fila_reserva_segundos", 0)
+
+
+@when(parsers.parse('a mensagem "{texto}" é processada duas vezes ao mesmo tempo'))
+def _duas_ao_mesmo_tempo(ctx, monkeypatch, texto):
+    mensagem_id = _registrar(texto)
+    interpretar = llm.extrair_pedido
+
+    async def _processar(_session):
+        barreira = asyncio.Barrier(2)  # os dois passam da reserva antes de qualquer um criar o pedido
+
+        async def extrair_pedido(**kwargs):
+            await barreira.wait()
+            return await interpretar(**kwargs)
+
+        monkeypatch.setattr(llm, "extrair_pedido", extrair_pedido)
+        processar = fila.processar(mensagem_id, webhook.processar_mensagem)
+        await asyncio.gather(processar, fila.reprocessar_pendentes(webhook.processar_mensagem))
+
+    rodar(_processar)
+
+
+@when(parsers.parse('a mensagem "{texto}" é processada duas vezes e a segunda falha depois do pedido criado'))
+def _segunda_falha(ctx, monkeypatch, texto):
+    mensagem_id = _registrar(texto)
+    interpretar = llm.extrair_pedido
+
+    async def _processar(_session):
+        barreira, primeiro_terminou = asyncio.Barrier(2), asyncio.Event()
+
+        async def extrair_pedido(**kwargs):
+            if await barreira.wait() == 0:
+                return await interpretar(**kwargs)
+            await primeiro_terminou.wait()
+            raise RuntimeError("503 Service Unavailable")
+
+        monkeypatch.setattr(llm, "extrair_pedido", extrair_pedido)
+        tarefas = [
+            asyncio.create_task(fila.processar(mensagem_id, webhook.processar_mensagem)) for _ in range(2)
+        ]
+        await asyncio.wait(tarefas, return_when=asyncio.FIRST_COMPLETED)
+        primeiro_terminou.set()
+        await asyncio.gather(*tarefas)
+
+    rodar(_processar)
+
+
+@given(parsers.parse('que o processo cai logo depois de criar o pedido de "{texto}"'))
+def _cai(ctx, monkeypatch, texto):
+    mensagem_id = _registrar(texto)
+
+    async def cair(numero, texto):
+        raise _QuedaDoProcesso
+
+    with monkeypatch.context() as m:
+        m.setattr(whatsapp, "enviar_texto", cair)
+        with pytest.raises(_QuedaDoProcesso):
+            rodar(lambda _s: fila.processar(mensagem_id, webhook.processar_mensagem))
+
+
+@when("o processo volta e a fila é reprocessada")
+def _volta(ctx):
+    ctx["relogio"]["agora"] += timedelta(seconds=settings.fila_reserva_segundos + 1)
+    _reprocessar()
+
+
+@then("o cliente recebe um único resumo")
+def _um_resumo(ctx):
+    ((numero, texto),) = ctx["enviadas"]
+    assert numero == TELEFONE
+    assert "Entendi seu pedido #1" in texto
+
+
+def test_banco_anterior_ao_bug_06_ganha_a_coluna_ao_subir():
+    async def _remover_coluna(session):
+        await session.execute(text("ALTER TABLE pedidos DROP COLUMN mensagem_id"))
+        await session.commit()
+
+    rodar(_remover_coluna)
+    for _ in range(2):  # subir de novo não falha nem repete o índice
+        with TestClient(app):
+            pass
+    indices = rodar(
+        lambda s: s.scalars(
+            text("SELECT indexdef FROM pg_indexes WHERE tablename = 'pedidos' AND indexdef LIKE '%mensagem_id%'")
+        )
+    )
+    (indice,) = indices.all()
+    assert "UNIQUE" in indice

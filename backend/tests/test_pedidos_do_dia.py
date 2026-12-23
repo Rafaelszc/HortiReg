@@ -17,7 +17,7 @@ def _criar_pedido(telefone, status, criado_em, nome=None, endereco=None, itens=(
         await session.flush()
         session.add(
             Pedido(
-                cliente_id=cliente.id,
+                cliente_id=cliente.id, endereco=endereco,
                 status=status,
                 criado_em=criado_em,
                 itens=[

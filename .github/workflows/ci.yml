@@ -51,7 +51,9 @@ jobs:
       - name: bandit
         run: bandit -r $API_DIR/app -ll
       - name: pip-audit
-        run: pip-audit -r $API_DIR/requirements.txt
+        # CVE-2026-137940: pillow <= 13.0.0 (transitiva do fpdf2), sem 13.1.0 no PyPI em 22/12/2026.
+        # Exige ImageMath sobre TIFF malicioso (não usado: API gera apenas PDF textual). Remover ao sair 13.1.0.
+        run: pip-audit -r $API_DIR/requirements.txt --ignore-vuln CVE-2026-137940
       - uses: actions/setup-node@v4
         if: hashFiles('frontend/package-lock.json') != ''
         with:
@@ -168,7 +170,9 @@ jobs:
         with:
           working-directory: frontend
           install: false
-          browser: chrome
+          # Electron vem com o Cypress: não muda quando o runner atualiza o Chrome.
+          # Chrome 158 + Cypress 16.2 quebra na troca de spec ("* is not a valid URL").
+          browser: electron
         env:
           TAGS: ${{ github.event_name == 'push' && '@smoke and not @wip' || '(@smoke or @regressao) and not @wip' }}
       - uses: actions/upload-artifact@v4

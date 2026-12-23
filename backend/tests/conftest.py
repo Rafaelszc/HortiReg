@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
@@ -20,7 +21,7 @@ from app.database import Base
 from app.main import app
 from app.models import Admin, Cliente, Produto
 from app.schemas.pedido import EnderecoExtraido, ItemExtraido, PedidoExtraido
-from app.services import estados, llm, security, telegram, whatsapp
+from app.services import estados, geocodificacao, llm, security, telegram, whatsapp
 
 LOGIN = "admin"
 SENHA = "senha-de-teste-123"
@@ -63,6 +64,13 @@ def banco_limpo(schema):
 
     rodar(_limpar)
     estados.limpar_todos()
+
+
+@pytest.fixture(autouse=True)
+def sem_segredos_do_env(monkeypatch):
+    """BUG-09: backend/.env não vaza para os testes; quem testa o token liga explicitamente."""
+    monkeypatch.setattr(settings, "webhook_token", "")
+    monkeypatch.setattr(settings, "telegram_webhook_secret", "")
 
 
 @pytest.fixture
@@ -110,6 +118,21 @@ def cliente_com_endereco():
         await session.commit()
 
     rodar(_criar)
+
+
+@pytest.fixture(autouse=True)
+def geo_fake(monkeypatch):
+    """Nominatim falso (US-17), ligado em todo teste para nenhum chamar a rede. Padrão: endereço encontrado."""
+    estado: dict[str, Any] = {"candidatos": [(-7.2306, -35.8811)], "chamadas": 0, "fora_do_ar": False}
+
+    async def consultar(endereco: str) -> list[tuple[float, float]]:
+        estado["chamadas"] += 1
+        if estado["fora_do_ar"]:
+            raise httpx.ConnectError("Nominatim fora do ar")
+        return estado["candidatos"]
+
+    monkeypatch.setattr(geocodificacao, "consultar", consultar)
+    return estado
 
 
 @pytest.fixture

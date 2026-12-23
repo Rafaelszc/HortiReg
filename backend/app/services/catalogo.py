@@ -49,3 +49,21 @@ def total_estimado(itens: list[ItemPedido]) -> Decimal:
 def brl(valor: Decimal) -> str:
     inteiro, centavos = f"{valor:.2f}".split(".")
     return f"R$ {int(inteiro):,}".replace(",", ".") + f",{centavos}"
+
+
+def resumo_itens(itens: list[ItemPedido]) -> str:
+    """Resumo do pedido (WhatsApp e Telegram): contagem total no topo e uma linha por item (RK-07).
+
+    O cliente confere "N itens" com o que falou; a contagem sai da mesma lista que gera as linhas,
+    então o total nunca diverge do que foi listado.
+    """
+    linhas = []
+    for i in itens:
+        sub = subtotal(i)
+        preco = f" — {brl(sub)}" if sub is not None else " — preço a confirmar"
+        linhas.append(f"• {float(i.quantidade):g} {i.unidade} de {i.nome}{preco}")
+    total = len(linhas)
+    cabecalho = f"Total: {total} {'item' if total == 1 else 'itens'}"
+    if any(i.preco_unitario is not None for i in itens):
+        linhas.append(f"\nValor estimado: {brl(total_estimado(itens))}")
+    return "\n".join([cabecalho, *linhas])

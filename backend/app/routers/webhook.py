@@ -5,13 +5,26 @@ import logging
 
 from fastapi import APIRouter, BackgroundTasks, Depends
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import SessionLocal
 from app.models import Cliente, ItemPedido, Pedido, RascunhoEndereco, StatusPedido
-from app.schemas.pedido import EnderecoExtraido, PedidoExtraido
-from app.services import audio, catalogo, endereco, expiracao, fila, llm, whatsapp
+from app.schemas.pedido import AcaoPedido, EnderecoExtraido, PedidoExtraido
+from app.services import (
+    admin_catalogo,
+    audio,
+    catalogo,
+    endereco,
+    expiracao,
+    fila,
+    geocodificacao,
+    llm,
+    mensagens_erro,
+    turno,
+    whatsapp,
+)
 from app.services.webhook_auth import exigir_token
 
 router = APIRouter(prefix="/webhook", tags=["webhook"])
@@ -77,6 +90,7 @@ async def receber(payload: dict, background: BackgroundTasks):
 
 async def processar_mensagem(data: dict) -> None:
     """Interpreta uma mensagem já gravada. Falha da IA levanta FalhaTransitoria para a fila tentar de novo."""
+    telefone = ""
     try:
         key = data.get("key", {})
         telefone = key.get("remoteJid", "").split("@")[0]
@@ -86,10 +100,21 @@ async def processar_mensagem(data: dict) -> None:
         eh_audio = "audioMessage" in msg
 
         async with SessionLocal() as session:
+            # Número autorizado: comando de catálogo (US-18) vem antes do fluxo de pedido
+            if telefone in settings.admin_list and (texto or eh_audio):
+                if await _tratar_catalogo(session, telefone, key, texto, msg):
+                    return
+
             cliente = await _obter_cliente(session, telefone, data.get("pushName"))
 
             # Etapa 2: com pedido pendente, valem as opções 1, 2 e 3 ou o endereço; nada vira pedido novo
             await expiracao.expirar_pendentes(session)  # pendente vencido não pode ser confirmado
+            # A fila entrega "pelo menos uma vez": se esta mensagem já virou pedido, só falta repetir o resumo (BUG-06)
+            if ja_criado := await session.scalar(select(Pedido).where(Pedido.mensagem_id == key["id"])):
+                if ja_criado.status == StatusPedido.AGUARDANDO_CONFIRMACAO:
+                    await _enviar_resumo(session, cliente, ja_criado)
+                return
+
             pendente = await _pedido_pendente(session, cliente)
             rascunho = await session.get(RascunhoEndereco, cliente.id)
 
@@ -118,6 +143,8 @@ async def processar_mensagem(data: dict) -> None:
             else:
                 if pendente:
                     await _tratar_resposta(session, cliente, pendente, None)
+                elif mensagens_erro.TIPOS_NAO_SUPORTADOS_WHATSAPP & msg.keys():
+                    await whatsapp.enviar_texto(telefone, mensagens_erro.MSG_TIPO_NAO_SUPORTADO)
                 return
 
             novo = endereco.limpar(extraido.endereco, None if eh_audio else texto)
@@ -129,6 +156,15 @@ async def processar_mensagem(data: dict) -> None:
                 else:
                     await _tratar_resposta(session, cliente, pendente, None)
                 return
+
+            # Pedido já carregado no turno não pode ser alterado ou cancelado pelo cliente (US-16)
+            if extraido.acao in (AcaoPedido.REMOVER, AcaoPedido.SUBSTITUIR, AcaoPedido.CANCELAR):
+                ultimo = await session.scalar(
+                    select(Pedido).where(Pedido.cliente_id == cliente.id).order_by(Pedido.id.desc())
+                )
+                if ultimo is not None and ultimo.status == StatusPedido.CARREGADO_NO_TURNO:
+                    await whatsapp.enviar_texto(telefone, turno.mensagem_bloqueio(ultimo))
+                    return
 
             if not extraido.itens:
                 if trouxe_endereco:
@@ -146,26 +182,50 @@ async def processar_mensagem(data: dict) -> None:
                 cliente_id=cliente.id,
                 observacao=extraido.observacao,
                 itens=await catalogo.montar_itens(session, extraido.itens),
+                mensagem_id=key["id"],
             )
             session.add(pedido)
-            await session.commit()
-
-            await whatsapp.enviar_texto(
-                telefone,
-                f"Entendi seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n"
-                + await _proximo_passo(session, cliente, pedido),
-            )
+            try:
+                await session.commit()
+            except IntegrityError:
+                # outro processamento da mesma mensagem criou o pedido primeiro e já responde ao cliente
+                log.info("Mensagem %s já gerou pedido; ignorada", key["id"])
+                return
+            await _enviar_resumo(session, cliente, pedido)
     except fila.FalhaTransitoria:
         raise
     except Exception:
         log.exception("Erro ao processar mensagem do WhatsApp")
+        await _avisar_erro(telefone)
 
 
-async def _extrair_do_texto(key: dict, texto: str, msg_falha: str) -> PedidoExtraido:
+async def _avisar_erro(telefone: str) -> None:
+    """Erro inesperado nunca vira silêncio (RK-09)."""
+    try:
+        await whatsapp.enviar_texto(telefone, mensagens_erro.MSG_ERRO_INESPERADO)
+    except Exception:
+        log.exception("Não consegui avisar o cliente do erro")
+
+
+async def _tratar_catalogo(session: AsyncSession, telefone: str, key: dict, texto: str | None, msg: dict) -> bool:
+    """True se a mensagem do administrador era sobre o catálogo (já respondida)."""
+
+    async def extrair():
+        if texto:
+            return await _extrair_do_texto(key, texto, MSG_IA_FALHA, llm.interpretar_catalogo)
+        return await _extrair_do_audio(telefone, key, msg["audioMessage"], llm.interpretar_catalogo)
+
+    resposta = await admin_catalogo.tratar(session, telefone, texto, extrair)
+    if resposta:
+        await whatsapp.enviar_texto(telefone, resposta)
+    return resposta is not None
+
+
+async def _extrair_do_texto(key: dict, texto: str, msg_falha: str, interpretar=None) -> PedidoExtraido:
     """Interpreta o texto. Se a IA falhar ou demorar, a fila tenta de novo (RK-03: a mensagem nunca se perde)."""
     try:
         return await asyncio.wait_for(
-            llm.extrair_pedido(texto=texto),
+            (interpretar or llm.extrair_pedido)(texto=texto),
             timeout=settings.ia_texto_timeout_segundos,
         )
     except Exception as erro:
@@ -173,7 +233,7 @@ async def _extrair_do_texto(key: dict, texto: str, msg_falha: str) -> PedidoExtr
         raise fila.FalhaTransitoria(msg_falha) from erro
 
 
-async def _extrair_do_audio(telefone: str, key: dict, msg_audio: dict) -> PedidoExtraido | None:
+async def _extrair_do_audio(telefone: str, key: dict, msg_audio: dict, interpretar=None) -> PedidoExtraido | None:
     """Valida, baixa e interpreta o áudio. Recusa definitiva avisa e devolve None; falha técnica vai para a fila."""
     rejeicao = audio.validar(msg_audio)
     if rejeicao is audio.Rejeicao.FORMATO:
@@ -187,7 +247,9 @@ async def _extrair_do_audio(telefone: str, key: dict, msg_audio: dict) -> Pedido
         dados = await whatsapp.baixar_audio(key)
         if audio.tamanho_valido(dados):
             return await asyncio.wait_for(
-                llm.extrair_pedido(audio=dados, audio_mime=audio.mime_gemini(msg_audio.get("mimetype"))),
+                (interpretar or llm.extrair_pedido)(
+                    audio=dados, audio_mime=audio.mime_gemini(msg_audio.get("mimetype"))
+                ),
                 timeout=settings.audio_timeout_segundos,
             )
     except Exception as erro:
@@ -199,15 +261,15 @@ async def _extrair_do_audio(telefone: str, key: dict, msg_audio: dict) -> Pedido
 
 
 def _resumo(itens: list[ItemPedido]) -> str:
-    """Itens com preço do catálogo e valor estimado; itens fora do catálogo ficam a confirmar."""
-    linhas = []
-    for i in itens:
-        sub = catalogo.subtotal(i)
-        preco = f" — {catalogo.brl(sub)}" if sub is not None else " — preço a confirmar"
-        linhas.append(f"• {float(i.quantidade):g} {i.unidade} de {i.nome}{preco}")
-    if any(i.preco_unitario is not None for i in itens):
-        linhas.append(f"\nValor estimado: {catalogo.brl(catalogo.total_estimado(itens))}")
-    return "\n".join(linhas)
+    return catalogo.resumo_itens(itens)
+
+
+async def _enviar_resumo(session: AsyncSession, cliente: Cliente, pedido: Pedido) -> None:
+    await whatsapp.enviar_texto(
+        cliente.telefone,
+        f"Entendi seu pedido #{pedido.id}:\n{_resumo(pedido.itens)}\n\n"
+        + await _proximo_passo(session, cliente, pedido),
+    )
 
 
 async def _obter_cliente(session: AsyncSession, telefone: str, nome: str | None) -> Cliente:
@@ -266,11 +328,18 @@ async def _tratar_resposta(session: AsyncSession, cliente: Cliente, pedido: Pedi
         if opcao == "confirmar" and ultimo is not None and ultimo.status == StatusPedido.EXPIRADO:
             await whatsapp.enviar_texto(cliente.telefone, MSG_JA_EXPIROU.format(id=ultimo.id))
             return
+        if (
+            opcao in ("corrigir", "cancelar")
+            and ultimo is not None
+            and ultimo.status == StatusPedido.CARREGADO_NO_TURNO
+        ):
+            await whatsapp.enviar_texto(cliente.telefone, turno.mensagem_bloqueio(ultimo))
+            return
         # id interno no log, não o telefone (sem dados pessoais nos logs)
         log.warning("Cliente %s respondeu '%s' sem pedido aguardando confirmação", cliente.id, opcao)
         await whatsapp.enviar_texto(cliente.telefone, "Você não tem nenhum pedido aguardando confirmação.")
         return
-    sem_endereco = not cliente.endereco or await session.get(RascunhoEndereco, cliente.id) is not None
+    sem_endereco = await endereco.incompleto(session, cliente)
     if opcao is None or (opcao == "confirmar" and sem_endereco):
         inicio = (
             f"Ainda não posso confirmar o pedido #{pedido.id}."
@@ -282,6 +351,8 @@ async def _tratar_resposta(session: AsyncSession, cliente: Cliente, pedido: Pedi
         return
 
     pedido.status = StatusPedido.CONFIRMADO if opcao == "confirmar" else StatusPedido.CANCELADO
+    if opcao == "confirmar":
+        pedido.endereco = cliente.endereco
     await session.commit()
     if pedido.status == StatusPedido.CANCELADO:
         await endereco.descartar_troca(session, cliente)
@@ -292,3 +363,5 @@ async def _tratar_resposta(session: AsyncSession, cliente: Cliente, pedido: Pedi
         "cancelar": f"❌ Pedido #{pedido.id} cancelado.",
     }[opcao]
     await whatsapp.enviar_texto(cliente.telefone, resposta)
+    if opcao == "confirmar" and (aviso := await geocodificacao.aviso_confirmacao(session, pedido)):
+        await whatsapp.enviar_texto(cliente.telefone, aviso)

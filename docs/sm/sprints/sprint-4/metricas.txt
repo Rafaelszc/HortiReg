@@ -1,0 +1,77 @@
+===
+                    MÉTRICAS - SPRINT 4 (R3) - HORTIREG (SGV-WA)
+===
+Projeto: HortiReg (SGV-WA) – pedidos de hortifrúti via WhatsApp e Telegram
+Registro: Rafael (PO e DevOps da R3), a partir do GitHub e do Jira
+Período: 01/12/2026 a 10/12/2026 (calendário; no Jira a sprint foi encerrada em 15/12, 00:12)
+Data da medição: 10/12/2026 (antes da Review); atualizado em 19/12/2026 com os merges.
+
+Fonte:
+- GitHub: `gh pr list --state all --json number,mergedAt,createdAt` e `gh run list --created ">=2026-12-01"`.
+- Jira: sprint "Sprint 4 (R3)", SP no campo Story Points.
+- Regra de "concluído": PR mesclado na develop e issue em Done no Jira. O aceite do PO está na ata da Review; falta o comentário de aceite nas issues (DoD de sprint, item 5).
+
+---
+1. ESCOPO E VELOCITY
+---
+Planejado: 29 SP em 8 itens (Nidlan 12, Julio 10, Rafael 7).
+
+| Chave    | Item                                   | SP | Resp.  | Situação final                        | PR   |
+|----------|----------------------------------------|----|--------|---------------------------------------|------|
+| SCRUM-83 | BUG-07 webhook do Telegram sem secret  | 5  | Rafael*| Done, mesclado em 10/12               | #55  |
+| SCRUM-84 | BUG-08 .pyc versionados                | 1  | Rafael | Done, mesclado em 10/12               | #54  |
+| SCRUM-85 | BUG-09 suíte falha com WEBHOOK_TOKEN   | 3  | Rafael | Done, mesclado em 10/12               | #53  |
+| SCRUM-41 | US-17 geocodificação de endereços      | 3  | Rafael | Done, mesclado em 10/12               | #58  |
+| SCRUM-37 | US-13 relatório de separação           | 5  | Julio  | Movida para a S5; mesclada em 10/12   | #65  |
+| SCRUM-54 | DA-DISP-I3-02 queda da sessão Telegram | 5  | Julio  | Done no Jira, mesclado em 15/12 00:10 | #69  |
+| SCRUM-40 | US-16 seleção do turno                 | 2  | Nidlan | Movida para a S5                      | —    |
+| SCRUM-61 | RK-06 queda da sessão percebida tarde  | 5  | Nidlan | Movida para a S5                      | —    |
+* BUG-07 passou do Nidlan para o Rafael em 10/12 (mudança de escopo aprovada pelo PO).
+
+- Concluído no prazo do calendário (10/12): 12 SP (41% do planejado). É o valor usado no Q-15 e na velocity.
+- Concluído no Jira até o encerramento da sprint (15/12): 17 SP (59%), com o SCRUM-54, mesclado depois do prazo.
+- Movido para a S5: 12 SP (SCRUM-37, 40 e 61). A US-13 (SCRUM-37) foi mesclada na noite de 10/12, mas conta na S5 no Jira.
+- Velocity histórica: S1 21 · S2 16 · S3 10 · S4 12.
+- Média S1–S3: 15,7 SP; S1–S4: 14,75 SP. Comprometido na S4: 29 SP, 1,8 vez a média das três anteriores e 2,9 vezes a S3.
+
+Previsibilidade (Q-15, meta ≤ 20% de variação):
+- Prazo do calendário: 59% de variação (12 de 29). Não atinge.
+- Pelo encerramento no Jira: 41% (17 de 29). Também não atinge.
+
+Fora da contagem (trabalho de DevOps sem SP): #56 (CI estável), #57 (Dependabot), #59 (back-merge main → develop).
+Também fora da contagem: o #52 (SCRUM-35, US-11 no Telegram) do Julio, que é da R2.
+
+---
+2. BURNDOWN
+---
+Arquivo: Burndown.png (gerado com matplotlib a partir das datas de merge do GitHub).
+- Linha ideal: 29 → 0 entre 01/12 e 10/12.
+- Linha real (mesclado): 29 SP até 09/12; 17 SP em 10/12, com os 4 PRs do Rafael; 12 SP em 15/12, com o SCRUM-54.
+- Linha pontilhada: trecho depois do prazo do calendário (10/12) até o encerramento no Jira (15/12). Os 12 SP restantes foram movidos para a S5.
+- Leitura: o trabalho ficou parado de 01/12 a 09/12. O primeiro PR da sprint foi aberto em 10/12 (último dia). É o mesmo padrão de "PRs acumulados no fim" da S2 e da S3, agora sem nenhum PR antes do prazo de 05/12.
+
+---
+3. PIPELINE (GitHub Actions, 01/12 a 10/12)
+---
+- Runs do workflow CI: 26 (6 sucesso, 14 falha, 6 em andamento/cancelados na medição).
+- Sem os PRs do Dependabot: 20 runs, com 4 sucessos e 10 falhas.
+- Causa única das falhas: job "Painel (Cypress + Cucumber)". O runner subiu para o Chrome 158 e o Cypress 16.2.1 quebra ao abrir o segundo spec com `Error: * is not a valid URL`. Corrigido no PR #56 (Cypress no Electron), com push e PR verdes e mais um rerun verde.
+- develop: sem push até 09/12 (último merge em 26/11). Depois dos merges de 10/12, CI verde em f450576 (run 48479156655).
+- Dependabot: 15 PRs fechados (#35–#51). A configuração mudou para mensal e agrupada (#57).
+
+---
+4. QUALIDADE (resumo; detalhes em docs/releases/release-3/relatorio-qualidade.md)
+---
+- Testes da API: 137 (develop) → 142 (PR #55) → 156 (PR #58, que inclui o #52).
+- Cobertura: 85,80% (develop) → 86% (#55) → 87% (#58).
+- Bugs Altos abertos (Q-02): 0 desde o merge do #55, em 10/12 (antes: BUG-07).
+- Bugs abertos: BUG-06 (Média, SCRUM-76). BUG-07, 08 e 09 corrigidos em 10/12.
+
+---
+5. ANÁLISE E AÇÕES
+---
+1) A capacidade foi superestimada. A Sprint 5 deve comprometer no máximo a média de 15 SP, incluindo os itens que voltam.
+2) Abrir PR até a metade da sprint de novo não aconteceu (ação da S3). Proposta: na daily do meio da sprint, quem não tiver PR aberto diz o que bloqueia.
+3) SCRUM-54 e SCRUM-61 tratam o mesmo risco (RK-06) e somam 10 SP com responsáveis diferentes. Unificar na Planning da S5.
+4) CI quebrado por fator externo (atualização do Chrome no runner) passou quase duas semanas sem ser notado (27/11 a 10/12). O DevOps acompanha o resultado do CI dos PRs abertos a cada daily.
+===

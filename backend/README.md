@@ -113,7 +113,7 @@ O webhook já está configurado globalmente no `docker-compose.yml` (`WEBHOOK_GL
 1. De **outro** número, mande para o número conectado: *"quero 2 quilos de tomate e 3 maços de coentro"* (ou um áudio).
 2. O bot responde com o resumo. Na primeira compra, ele pede o endereço (rua e número); com o endereço completo, pede **1** (confirmar), **2** (corrigir) ou **3** (cancelar).
 3. Responda **1** (SIM também vale).
-4. Veja os dados: http://localhost:8000/pedidos e http://localhost:8000/pedidos/separacao (totais somados dos pedidos confirmados).
+4. Veja os dados: http://localhost:8000/pedidos e http://localhost:8000/pedidos/separacao (relatório de separação: total por produto e unidade dos pedidos confirmados de hoje, sem conversão de unidades).
 
 Se algo falhar: `docker compose logs -f api evolution-api`.
 
@@ -135,6 +135,20 @@ O cliente pode mandar o pedido em nota de voz; o áudio passa pela mesma extraç
 - Quando só falta o número, uma resposta como `2` é o número da casa, sem passar pela IA. Para cancelar nesse momento, o cliente escreve `cancelar`.
 - Para trocar o endereço, o cliente manda o novo. Enquanto a troca estiver incompleta, o pedido não é confirmado. Cancelar o pedido, ou fazer um novo, descarta a troca incompleta. A troca vale também para pedidos já confirmados, porque o endereço fica no cliente.
 - LGPD: o endereço não vai para os logs, os erros do banco não listam valores (`hide_parameters`) e o conteúdo de `mensagens_recebidas` é apagado quando a mensagem sai da fila (`PROCESSADA` ou `FALHOU`). Registros gravados antes da US-11 não são limpos automaticamente. O texto do cliente é enviado ao Gemini para interpretação.
+
+#### Geocodificação do endereço (US-17)
+
+- Ao confirmar o pedido, o endereço é convertido em coordenadas no [Nominatim](https://nominatim.org/) (OpenStreetMap). Sem cidade no texto, usa `GEOCODER_CIDADE_PADRAO`.
+- Resultado por endereço normalizado em `enderecos_geo` (também é o cache: o mesmo endereço não é consultado de novo).
+- `GET /pedidos/dia` devolve `endereco_status`: `PRONTO_PARA_ROTA`, `A_CORRIGIR` (não encontrado, ambíguo, ou candidatos a mais de `GEOCODER_AMBIGUO_KM` entre si) ou `PENDENTE` (serviço fora do ar ou `GEOCODER_ATIVO=false`; nada vai para o cache). O painel destaca "Endereço a corrigir".
+- `A_CORRIGIR`: o cliente recebe pedido de esclarecimento. Quando manda o endereço novo completo, ele substitui o dos pedidos confirmados marcados e é validado de novo.
+- LGPD: endereço e coordenadas não vão para o log. O endereço é enviado ao Nominatim (terceiro), como o texto vai ao Gemini.
+
+#### Aviso de saída para entrega (US-15)
+- `PATCH /pedidos/{id}/status` com `{"status": "SAIU_PARA_ENTREGA"}` (botão "Saiu para entrega" em "Pedidos ativos"). Só vale para pedido `CONFIRMADO`; nos demais responde 409 e ninguém é avisado.
+- O cliente é avisado no canal do pedido (WhatsApp ou Telegram). O aviso fica em `notificacoes`, gravado na mesma transação da mudança.
+- Se o envio falhar, há até `NOTIFICACAO_REENVIOS` reenvios (padrão 3), com espera de 1, 2 e 4 min (`NOTIFICACAO_ESPERA_SEGUNDOS`, dobra a cada falha). Esgotados, o painel mostra "Notificação pendente".
+- Pedido que saiu para entrega não pode mais ser editado nem cancelado pelo Telegram, e sai de "Pedidos do dia" e da lista de separação (só `CONFIRMADO`).
 
 ## 5. Comandos do dia a dia
 
@@ -188,7 +202,7 @@ No PowerShell, defina as mesmas variáveis com `$env:NOME = "valor"` antes de `p
 
 1. **Catálogo e admin**: endpoints CRUD de `Produto` + comandos de admin pelo WhatsApp (`ADMIN_NUMBERS`), casando `ItemPedido.nome` com `Produto` e calculando valor estimado.
 2. **Seleção de pedidos para entrega** (status `CONFIRMADO` → carregado no veículo).
-3. **Rotas**: geocodificar endereços (Google Geocoding API) e resolver o TSP com `ortools`; gerar o link `https://www.google.com/maps/dir/...`.
+3. **Rotas**: resolver o TSP com `ortools` sobre as coordenadas de `enderecos_geo` (US-17, Nominatim); gerar o link `https://www.google.com/maps/dir/...`.
 4. **Painel React** consumindo esta API (CORS + autenticação).
 5. **Alembic**, testes dos serviços e deploy (VPS com Docker Compose).
 
@@ -199,3 +213,22 @@ No PowerShell, defina as mesmas variáveis com `$env:NOME = "valor"` antes de `p
 - Docker Compose: https://docs.docker.com/compose/
 - Evolution API v2: https://doc.evolution-api.com
 - Gemini (saída estruturada e áudio): https://ai.google.dev/gemini-api/docs
+
+## Catálogo por mensagem (US-18)
+
+O relatório de separação do dia vai para os `ADMIN_NUMBERS` (WhatsApp) e os `TELEGRAM_ADMIN_IDS` (Telegram) pelo botão do painel. Com `RELATORIO_DIARIO_HORA=18:00` (HH:MM, fuso do painel) ele também é enviado sozinho, uma vez por dia; vazio desliga.
+
+Os números de `ADMIN_NUMBERS` (WhatsApp) e os chats de `TELEGRAM_ADMIN_IDS` gerenciam o catálogo por texto ou áudio:
+mudar preço, cadastrar, inativar e reativar. O bot repete o que entendeu e só aplica depois do "sim" (vale 10 minutos
+e é descartado se o admin mandar outra coisa). As demais mensagens desses números seguem como pedido normal.
+
+## Atualização de banco existente
+
+Sem Alembic, `create_all` não adiciona colunas. Em um banco criado antes do endereço por pedido e do reinício do prazo na edição, rode uma vez:
+
+```sql
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS endereco VARCHAR(255);
+ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS pendente_desde TIMESTAMPTZ;
+UPDATE pedidos p SET endereco = c.endereco FROM clientes c
+ WHERE c.id = p.cliente_id AND p.endereco IS NULL AND p.status IN ('CONFIRMADO', 'ENTREGUE');
+```

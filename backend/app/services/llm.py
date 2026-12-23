@@ -1,10 +1,15 @@
+import asyncio
 import logging
+import math
 import time
+from collections import deque
+from weakref import WeakKeyDictionary
 
 from google import genai
 from google.genai import errors, types
 
 from app.config import settings
+from app.schemas.catalogo import ComandoCatalogo
 from app.schemas.pedido import PedidoExtraido
 
 log = logging.getLogger("sgv.llm")
@@ -34,7 +39,69 @@ separando rua, numero, bairro e cidade, só com o que o cliente disse; nunca com
 produto; use "s/n" se o cliente disser que não tem. Sem endereço na mensagem, "endereco" fica vazio.
 Não repita o endereço na observação."""
 
+PROMPT_CATALOGO = """Você interpreta mensagens do administrador de uma feira de hortifrúti (texto ou áudio, em
+português do Brasil) que gerenciam o catálogo de produtos. Escolha "acao":
+- "alterar_preco": mudar o preço de um produto (ex: "mudar preço da banana para 6,50", "tomate agora é 8 reais").
+- "cadastrar": incluir um produto novo (ex: "cadastra jaca, 12 reais a unidade").
+- "inativar": o produto acabou ou deve sair da venda (ex: "tira o coentro do catálogo", "acabou a manga").
+- "reativar": o produto voltou a ser vendido.
+- "nenhuma": qualquer outra coisa, inclusive um pedido de compra (ex: "quero 2 kg de tomate") ou conversa.
+Preencha só o que foi dito. Nunca invente produto, preço ou unidade: se faltar, deixe vazio. Se não ficar claro
+qual é o produto ou o preço, deixe o campo vazio."""
+
 _client: genai.Client | None = None
+_semaforos: WeakKeyDictionary[asyncio.AbstractEventLoop, tuple[int, asyncio.Semaphore]] = WeakKeyDictionary()
+SLA_LATENCIA_MS = 10_000.0  # DA-DISP-I1-02 / RK-04: 95% dos resumos em até 10 s
+_latencias_ms: deque[float] = deque(maxlen=200)
+
+
+def registrar_latencia(duracao_ms: float) -> None:
+    """Registra o tempo de resposta da LLM na janela recente e alerta se passar do SLA (RK-04)."""
+    _latencias_ms.append(duracao_ms)
+    if duracao_ms > SLA_LATENCIA_MS:
+        log.warning("Latência da LLM acima do SLA (%.0fms > %.0fms)", duracao_ms, SLA_LATENCIA_MS)
+
+
+def limpar_metricas() -> None:
+    """Limpa a janela de latências em memória (uso em testes)."""
+    _latencias_ms.clear()
+
+
+def metricas_desempenho() -> dict:
+    """Resumo da janela recente de tempos de resposta da LLM (monitor de desempenho RK-04)."""
+    valores = sorted(_latencias_ms)
+    if not valores:
+        return {
+            "amostras": 0,
+            "p50_ms": 0.0,
+            "p95_ms": 0.0,
+            "max_ms": 0.0,
+            "acima_sla": 0,
+            "sla_ms": SLA_LATENCIA_MS,
+            "limite_concorrencia": settings.llm_max_concorrencia,
+        }
+    n = len(valores)
+    return {
+        "amostras": n,
+        "p50_ms": round(valores[math.ceil(0.50 * n) - 1], 1),
+        "p95_ms": round(valores[math.ceil(0.95 * n) - 1], 1),
+        "max_ms": round(valores[-1], 1),
+        "acima_sla": sum(1 for v in valores if v > SLA_LATENCIA_MS),
+        "sla_ms": SLA_LATENCIA_MS,
+        "limite_concorrencia": settings.llm_max_concorrencia,
+    }
+
+
+def _obter_semaforo() -> asyncio.Semaphore:
+    """Semáforo por event loop para limitar chamadas simultâneas ao Gemini (DA-DISP-I1-02 / RK-04)."""
+    loop = asyncio.get_running_loop()
+    limite = max(1, settings.llm_max_concorrencia)
+    atual = _semaforos.get(loop)
+    if atual is None or atual[0] != limite:
+        sem = asyncio.Semaphore(limite)
+        _semaforos[loop] = (limite, sem)
+        return sem
+    return atual[1]
 
 
 def _get_client() -> genai.Client:
@@ -50,7 +117,21 @@ async def extrair_pedido(
     audio_mime: str = "audio/ogg",
 ) -> PedidoExtraido:
     """Converte texto OU áudio em um PedidoExtraido (JSON validado pelo Pydantic)."""
-    partes: list = [PROMPT]
+    return await _gerar(PROMPT, PedidoExtraido, texto, audio, audio_mime)
+
+
+async def interpretar_catalogo(
+    texto: str | None = None,
+    audio: bytes | None = None,
+    audio_mime: str = "audio/ogg",
+) -> ComandoCatalogo:
+    """Entende um comando de catálogo do administrador (US-18)."""
+    return await _gerar(PROMPT_CATALOGO, ComandoCatalogo, texto, audio, audio_mime)
+
+
+async def _gerar(prompt: str, formato: type, texto: str | None, audio: bytes | None, audio_mime: str):
+    """Chama o Gemini (com o modelo reserva) e devolve a resposta no formato pedido."""
+    partes: list = [prompt]
     if texto:
         partes.append(f"Mensagem do cliente: {texto}")
     if audio:
@@ -61,21 +142,24 @@ async def extrair_pedido(
         modelos.append(settings.gemini_fallback_model)
 
     ultimo_erro: Exception | None = None
+    semaforo = _obter_semaforo()
     for idx, modelo in enumerate(modelos):
         inicio = time.perf_counter()
         try:
-            resposta = await _get_client().aio.models.generate_content(
-                model=modelo,
-                contents=partes,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=PedidoExtraido,
-                    temperature=0,
-                ),
-            )
+            async with semaforo:
+                resposta = await _get_client().aio.models.generate_content(
+                    model=modelo,
+                    contents=partes,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=formato,
+                        temperature=0,
+                    ),
+                )
             duracao_ms = (time.perf_counter() - inicio) * 1000
+            registrar_latencia(duracao_ms)
             log.info("Gemini (%s) respondeu em %.0fms", modelo, duracao_ms)
-            return resposta.parsed or PedidoExtraido()
+            return resposta.parsed or formato()
         except errors.APIError as exc:
             duracao_ms = (time.perf_counter() - inicio) * 1000
             ultimo_erro = exc

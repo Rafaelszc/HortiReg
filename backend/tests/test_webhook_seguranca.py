@@ -59,3 +59,29 @@ def _nenhum(ctx):
 @then("um pedido é criado")
 def _criado(ctx):
     assert _total() == 1
+
+
+@given("que o secret do webhook do Telegram não está configurado")
+def _tg_sem_secret(monkeypatch):
+    monkeypatch.setattr(settings, "telegram_webhook_secret", "")
+
+
+@given(parsers.parse('que o webhook do Telegram exige o secret "{secret}"'))
+def _tg_exige_secret(monkeypatch, secret):
+    monkeypatch.setattr(settings, "telegram_webhook_secret", secret)
+
+
+@when("chega um update do Telegram com pedido, sem secret válido")
+def _tg_forjado(ctx):
+    update = {
+        "update_id": 1,
+        "message": {
+            "message_id": 1,
+            "chat": {"id": 999000111, "type": "private"},
+            "from": {"id": 999000111, "first_name": "Forjado"},
+            "text": "quero 2 kg de tomate",
+        },
+    }
+    ctx["resposta"] = ctx["client"].post(
+        "/webhook/telegram", json=update, headers={"X-Telegram-Bot-Api-Secret-Token": "forjado"}
+    )

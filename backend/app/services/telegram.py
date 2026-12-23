@@ -3,6 +3,7 @@
 import httpx
 
 from app.config import settings
+from app.services import envio
 
 
 def _token() -> str:
@@ -27,10 +28,14 @@ async def enviar_texto(
         payload["parse_mode"] = parse_mode
     if reply_markup:
         payload["reply_markup"] = reply_markup
-    async with httpx.AsyncClient(timeout=30) as client:
-        r = await client.post(_api_url("sendMessage"), json=payload)
-        r.raise_for_status()
-        return r.json()
+
+    async def _enviar() -> dict:
+        async with httpx.AsyncClient(timeout=30) as client:
+            r = await client.post(_api_url("sendMessage"), json=payload)
+            r.raise_for_status()
+            return r.json()
+
+    return await envio.com_retentativa(_enviar)
 
 
 async def responder_callback(callback_query_id: str, texto: str | None = None) -> dict:
@@ -56,11 +61,11 @@ async def baixar_audio(file_id: str) -> bytes:
         return arquivo.content
 
 
-async def configurar_webhook(url: str, secret_token: str | None = None) -> dict:
-    """Registra a URL de webhook do bot na Bot API do Telegram."""
-    payload: dict = {"url": url}
-    if secret_token:
-        payload["secret_token"] = secret_token
+async def configurar_webhook(url: str, secret_token: str) -> dict:
+    """Registra a URL de webhook do bot na Bot API do Telegram. O secret é obrigatório (BUG-07)."""
+    if not secret_token:
+        raise RuntimeError("TELEGRAM_WEBHOOK_SECRET não configurado")
+    payload: dict = {"url": url, "secret_token": secret_token}
     async with httpx.AsyncClient(timeout=30) as client:
         r = await client.post(_api_url("setWebhook"), json=payload)
         r.raise_for_status()

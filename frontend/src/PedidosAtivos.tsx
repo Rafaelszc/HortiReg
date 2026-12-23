@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ApiError, listarPedidos, type ItemPedido, type Pedido, type StatusPedido } from "./api";
+import { ApiError, listarPedidos, marcarSaiuParaEntrega, type ItemPedido, type Pedido, type StatusPedido } from "./api";
 
 type Props = {
   token: string;
@@ -11,10 +11,15 @@ const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" 
 const ROTULO_STATUS: Record<StatusPedido, string> = {
   AGUARDANDO_CONFIRMACAO: "Aguardando confirmação",
   CONFIRMADO: "Confirmado",
+  CARREGADO_NO_TURNO: "Carregado no turno",
+  SAIU_PARA_ENTREGA: "Saiu para entrega",
   CANCELADO: "Cancelado",
   ENTREGUE: "Entregue",
   EXPIRADO: "Expirado",
 };
+
+const ATIVOS: StatusPedido[] = ["AGUARDANDO_CONFIRMACAO", "CONFIRMADO", "SAIU_PARA_ENTREGA"];
+const RECARGA_AVISO_MS = 30_000;
 
 function totalPedido(itens: ItemPedido[]): number {
   return itens.reduce((acc, i) => acc + (i.preco_unitario !== null ? i.quantidade * i.preco_unitario : 0), 0);
@@ -35,6 +40,7 @@ export default function PedidosAtivos({ token, onExpirada }: Props) {
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
+  const [despachando, setDespachando] = useState<number | null>(null);
   const [atualizadoEm, setAtualizadoEm] = useState<string>("");
 
   const carregar = useCallback(async () => {
@@ -59,10 +65,34 @@ export default function PedidosAtivos({ token, onExpirada }: Props) {
     void carregar();
   }, [carregar]);
 
-  const ativos = useMemo(
-    () => pedidos.filter((p) => p.status === "AGUARDANDO_CONFIRMACAO" || p.status === "CONFIRMADO"),
-    [pedidos],
-  );
+  // Com aviso ainda saindo, recarrega sozinho para mostrar se ele falhou de vez
+  const avisoSaindo = pedidos.some((p) => p.notificacao === "PENDENTE");
+  useEffect(() => {
+    if (!avisoSaindo) return;
+    const timer = setInterval(() => void carregar(), RECARGA_AVISO_MS);
+    return () => clearInterval(timer);
+  }, [avisoSaindo, carregar]);
+
+  async function despachar(id: number) {
+    if (!window.confirm(`Marcar o pedido #${id} como "saiu para entrega"? O cliente será avisado.`)) return;
+    setDespachando(id);
+    let falha: string | null = null;
+    try {
+      await marcarSaiuParaEntrega(token, id);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        onExpirada();
+        return;
+      }
+      falha = e instanceof Error ? e.message : "Não foi possível mudar o status do pedido.";
+    } finally {
+      setDespachando(null);
+    }
+    await carregar();
+    if (falha) setErro(falha); // depois de recarregar, que limpa o erro
+  }
+
+  const ativos = useMemo(() => pedidos.filter((p) => ATIVOS.includes(p.status)), [pedidos]);
 
   const confirmados = useMemo(() => ativos.filter((p) => p.status === "CONFIRMADO").length, [ativos]);
   const aguardando = useMemo(() => ativos.filter((p) => p.status === "AGUARDANDO_CONFIRMACAO").length, [ativos]);
@@ -86,7 +116,7 @@ export default function PedidosAtivos({ token, onExpirada }: Props) {
       </div>
 
       {erro && (
-        <div className="nota nota-erro" role="alert">
+        <div className="nota nota-erro" role="alert" data-cy="erro-ativos">
           <p>{erro}</p>
         </div>
       )}
@@ -172,6 +202,28 @@ export default function PedidosAtivos({ token, onExpirada }: Props) {
                     </tbody>
                   </table>
                 </details>
+                {p.status === "CONFIRMADO" && (
+                  <div className="pedido-acoes">
+                    <button
+                      type="button"
+                      className="botao botao-secundario"
+                      data-cy="saiu-para-entrega"
+                      aria-label={`Marcar o pedido #${p.id} como saiu para entrega`}
+                      onClick={() => void despachar(p.id)}
+                      disabled={despachando !== null}
+                    >
+                      {despachando === p.id ? "Enviando..." : "Saiu para entrega"}
+                    </button>
+                  </div>
+                )}
+                {p.notificacao === "FALHOU" && (
+                  <div className="pedido-acoes">
+                    <span className="selo selo-cancelado" data-cy="notificacao-pendente">
+                      Notificação pendente
+                    </span>
+                    <span className="dica">O cliente não recebeu o aviso. Fale com ele por outro meio.</span>
+                  </div>
+                )}
               </li>
             );
           })}

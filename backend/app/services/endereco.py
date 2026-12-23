@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Cliente, RascunhoEndereco
 from app.schemas.pedido import EnderecoExtraido
+from app.services import geocodificacao
 from app.services.catalogo import normalizar
 
 # A soma, com os separadores, cabe em Cliente.endereco (255)
@@ -84,11 +85,19 @@ async def aplicar(session: AsyncSession, cliente: Cliente, novo: EnderecoExtraid
         if valor := getattr(novo, campo):
             setattr(rascunho, campo, valor)
 
-    if not falta(rascunho):
+    completo = not falta(rascunho)
+    if completo:
         cliente.endereco = formatar(rascunho)
         await session.flush()
         await session.delete(rascunho)
     await session.commit()
+    if completo:  # US-17: endereço novo corrige pedidos confirmados que estavam "a corrigir"
+        await geocodificacao.corrigir_pedidos(session, cliente)
+
+
+async def incompleto(session: AsyncSession, cliente: Cliente) -> bool:
+    """Sem endereço salvo, ou com uma troca pela metade: o pedido não pode ser confirmado."""
+    return not cliente.endereco or await session.get(RascunhoEndereco, cliente.id) is not None
 
 
 async def descartar_troca(session: AsyncSession, cliente: Cliente) -> None:

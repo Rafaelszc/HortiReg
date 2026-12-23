@@ -3,7 +3,7 @@
 ===
 Projeto: HortiReg (SGV-WA) – Vendas e logística de hortifrúti via WhatsApp
 QA Responsável na Release 2: Rafael
-Última revisão: 25/11/2026
+Última revisão: 19/12/2026
 Fonte oficial: docs/releases/release-2/relatorio-qualidade.md §2 (este arquivo detalha passos e evidências)
 
 Severidade (Plano de Teste §11): Crítica | Alta | Média | Baixa. Bug de segurança: no mínimo Alta.
@@ -86,17 +86,35 @@ EVIDÊNCIA: log do job "Segredos (gitleaks)" na branch.
 CORREÇÃO: PR #18 (commit 54815d9), antes do merge. STATUS: Corrigido e retestado.
 
 ---
-3. BUG ABERTO (SPRINT 3)
+3. BUGS DA SPRINT 3 (TRATADOS NA RELEASE 3)
 ---
-[BUG-06] SCRUM-76 (backlog, prioridade Low)
+[BUG-06] SCRUM-76 (Sprint 5, prioridade Medium)
 - Reserva de 120 s da fila (PR #26, fila_reserva_segundos): se um processamento passar de 120 s
   ou o processo cair depois de criar o pedido, o laço reprocessa a mensagem e pode duplicar o pedido.
-  Severidade: Baixa (timeouts da IA são 30 s no texto e 45 s no áudio). Passos, causa e
-  correção sugerida na SCRUM-76. STATUS: Aberto.
+  Severidade: Baixa, repriorizado para Média em 10/12 (afeta o Q-07). Passos e causa na SCRUM-76.
+  CORREÇÃO: PR #81 (id da mensagem único no pedido). STATUS: Em revisão, não mesclado.
+
+[BUG-07] SCRUM-83 (prioridade High) - encontrado na regressão final de 26/11
+- POST /webhook/telegram aceita update forjado quando TELEGRAM_WEBHOOK_SECRET está vazio
+  (padrão do .env.example e do modo long polling). Um update inventado com chat.id qualquer
+  cria pedido para esse chat e o bot envia o resumo a ele. Severidade: Alta (segurança,
+  Plano de Teste §11). EVIDÊNCIA: teste local na develop d638ac0 (HTTP 200, 1 pedido,
+  mensagem enviada ao chat 999000111).
+  CORREÇÃO: PR #55 (503 sem secret; a API não sobe com URL sem secret; regressão no CT-64).
+  STATUS: Corrigido, mesclado em 10/12 (CI da develop, run 48479156655).
+
+[BUG-08] SCRUM-84 (prioridade Low) - 26/11
+- 7 arquivos __pycache__/*.pyc (cpython-315) versionados na develop. Severidade: Baixa.
+  CORREÇÃO: PR #54. STATUS: Corrigido, mesclado em 10/12.
+
+[BUG-09] SCRUM-85 (prioridade Low) - 26/11
+- pytest local falha (63 de 137) quando backend/.env define WEBHOOK_TOKEN: conftest.py não isola
+  settings do .env. Com WEBHOOK_TOKEN vazio: 137/137. Severidade: Baixa.
+  CORREÇÃO: PR #53 (fixture isola os segredos do .env). STATUS: Corrigido, mesclado em 10/12.
 
 ---
-4. RESUMO (25/11/2026)
+4. RESUMO (19/12/2026)
 ---
-- Encontrados: 6 | Corrigidos: 5 | Abertos: 1 (BUG-06, Baixa)
-- Críticos/altos abertos: 0 (Q-02 atendido)
+- Encontrados: 9 | Corrigidos: 8 | Abertos: 1 (BUG-06, Média, em revisão no PR #81)
+- Críticos/altos abertos: 0 desde 10/12 (Q-02 atendido). No fechamento da R2 (26/11) havia 1, o BUG-07.
 ===
